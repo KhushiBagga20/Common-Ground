@@ -7,8 +7,8 @@ import { useTheme } from '../../hooks/useTheme';
 import { changeChannel } from '../../lib/channel';
 import './Navbar.css';
 
-// Hide navbar on landing, onboarding, and discover (immersive pages)
-const HIDDEN_ROUTES = ['/', '/onboarding', '/discover'];
+// Hide navbar on landing, discover and the sign-up / log-in pages (immersive pages)
+const HIDDEN_ROUTES = ['/', '/discover', '/signup', '/login'];
 
 const LINKS = [
   { to: '/ground', icon: Layers, label: 'Ground', accent: 'var(--yellow)' },

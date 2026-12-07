@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, LogIn, LogOut } from 'lucide-react';
+import { Bookmark, Lock, LogIn, LogOut, PenLine, UserPlus } from 'lucide-react';
 import Lenis from 'lenis';
 
 // Layout & Common Components
@@ -9,19 +9,19 @@ import PageCanvas from '../components/layout/PageCanvas';
 import KineticCheckerboard from '../components/common/KineticCheckerboard';
 import Button from '../components/common/Button';
 import Smiley from '../components/common/Smiley';
+import PostCard from '../components/feed/PostCard';
 
 // Profile Sub-components
 import ProfileHeader from '../components/profile/ProfileHeader';
 import ProfileStats from '../components/profile/ProfileStats';
 import ProfileTabs from '../components/profile/ProfileTabs';
-import AboutCard from '../components/profile/AboutCard';
 import HobbiesCard from '../components/profile/HobbiesCard';
-import ActivityCard from '../components/profile/ActivityCard';
-import BadgesCard from '../components/profile/BadgesCard';
 import ShareVibeCard from '../components/profile/ShareVibeCard';
-import ProfileCompletionCard from '../components/profile/ProfileCompletionCard';
 import ConnectionsCard from '../components/profile/ConnectionsCard';
-import AchievementsCard from '../components/profile/AchievementsCard';
+import { useSocial } from '../context/SocialContext';
+import ProfileCompletionCard from '../components/profile/ProfileCompletionCard';
+import MemberDetails from '../components/profile/MemberDetails';
+import PasswordSection from '../components/profile/PasswordSection';
 
 // Data
 import { useAppData } from '../context/AppDataContext';
@@ -35,11 +35,34 @@ import { revealOnScroll } from '../lib/motion';
 // Stylesheet
 import './Profile.css';
 
+/* A list of posts, newest first, or what to show when there are none */
+function PostsCard({ title, posts, limit, empty }) {
+  const shown = limit ? posts.slice(0, limit) : posts;
+  return (
+    <div className="profile-card">
+      <div className="profile-card__header">
+        <h3 className="profile-card__title">{title}</h3>
+        {posts.length > 0 && <span className="font-accent text-muted">{posts.length} post{posts.length === 1 ? '' : 's'}</span>}
+      </div>
+      <div className="profile-card__body">
+        {posts.length === 0 ? (
+          empty
+        ) : (
+          <div className="profile-posts">
+            {shown.map((post, i) => <PostCard key={post.id} post={post} showCommunity index={i} />)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Profile() {
   const navigate = useNavigate();
-  const { profile, updateProfile, loading } = useProfile();
-  const { communities, isJoined, deletePost } = useAppData();
+  const { profile, updateProfile, uploadImage, loading } = useProfile();
+  const { interests, getHobby, joinedCommunities, goingEvents, interestedEvents, myPosts, savedPosts } = useAppData();
   const { configured, user, openSignIn, signOut } = useAuth();
+  const { available: socialOn, following } = useSocial();
   const [activeTab, setActiveTab] = useState('about');
 
   // Smooth scroll activation on desktop views
@@ -71,20 +94,38 @@ export default function Profile() {
     };
   }, []);
 
-  // Deleting an activity also removes the post it points to
-  const handleDeleteActivity = (activityId) => {
-    const activity = profile.activities.find(a => a.id === activityId);
-    if (activity?.postId) deletePost(activity.postId);
-    updateProfile({ activities: profile.activities.filter(a => a.id !== activityId) });
+  // Everything below is worked out from what you've actually done
+  const hobbies = useMemo(() => interests.map(id => getHobby(id)).filter(Boolean), [interests, getHobby]);
+  const posts = useMemo(
+    () => [...myPosts].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
+    [myPosts],
+  );
+
+  const stats = {
+    communities: joinedCommunities.length,
+    hobbies: hobbies.length,
+    following: following.size,
+    events: goingEvents.length,
+    posts: posts.length,
   };
 
-  // Get relevant communities
-  // Joined communities, plus the ones matching your hobbies
-  const userCommunities = useMemo(() => {
-    if (!profile) return [];
-    const hobbyIds = profile.hobbies.map(h => h.id);
-    return communities.filter(c => isJoined(c.id) || hobbyIds.includes(c.hobbyId));
-  }, [profile, communities, isJoined]);
+  const completionItems = profile ? [
+    { id: 'avatar', task: 'Add a profile picture', completed: Boolean(profile.avatarUrl) },
+    { id: 'bio', task: 'Add a bio', completed: Boolean(profile.bio?.trim()) },
+    { id: 'hobbies', task: 'Pick your hobbies', completed: hobbies.length > 0 },
+    { id: 'community', task: 'Join a community', completed: joinedCommunities.length > 0 },
+    { id: 'event', task: 'Save or RSVP to an event', completed: goingEvents.length + interestedEvents.length > 0 },
+    { id: 'post', task: 'Write your first post', completed: posts.length > 0 },
+    // Following needs accounts, so it only counts when they're on
+    ...(socialOn ? [{ id: 'follow', task: 'Follow someone', completed: following.size > 0 }] : []),
+  ] : [];
+
+  const noPosts = (
+    <div className="profile-empty">
+      <p className="text-muted">You haven't posted yet. Start a discussion in one of your communities.</p>
+      <Button size="sm" icon={<PenLine size={14} />} onClick={() => navigate('/create')}>Write a post</Button>
+    </div>
+  );
 
   // Tab switcher content
   const renderTabContent = () => {
@@ -100,19 +141,11 @@ export default function Profile() {
             className="profile-tab-pane"
           >
             <motion.div variants={staggerItem} style={{ marginBottom: 'var(--space-lg)' }}>
-              <AboutCard aboutMe={profile.aboutMe} />
+              <HobbiesCard hobbies={hobbies} />
             </motion.div>
-            
-            <motion.div {...revealOnScroll} style={{ marginBottom: 'var(--space-lg)' }}>
-              <HobbiesCard hobbies={profile.hobbies} />
-            </motion.div>
-            
-            <motion.div {...revealOnScroll} style={{ marginBottom: 'var(--space-lg)' }}>
-              <ActivityCard activities={profile.activities} onDelete={handleDeleteActivity} />
-            </motion.div>
-            
+
             <motion.div {...revealOnScroll}>
-              <BadgesCard badges={profile.badges} />
+              <PostsCard title="Recent Activity" posts={posts} limit={3} empty={noPosts} />
             </motion.div>
           </motion.div>
         );
@@ -127,29 +160,33 @@ export default function Profile() {
           >
             <div className="profile-card__header">
               <h3 className="profile-card__title">My Communities</h3>
-              <span className="font-accent text-muted">{userCommunities.length} joined</span>
+              <span className="font-accent text-muted">{joinedCommunities.length} joined</span>
             </div>
             <div className="profile-card__body">
-              <div className="profile-communities-grid-wrapper">
-                {userCommunities.map((community) => (
-                  <motion.div
-                    key={community.id}
-                    className="explore__trending-card"
-                    whileHover={{ y: -3 }}
-                    onClick={() => navigate(`/community/${community.id}`)}
-                    style={{ margin: 0 }}
-                  >
-                    <div className="explore__trending-accent" style={{ backgroundColor: community.color }} />
-                    <h4 className="explore__trending-name" style={{ fontSize: 'var(--text-sm)' }}>{community.name}</h4>
-                    <p className="explore__trending-desc text-muted" style={{ fontSize: 'var(--text-xs)', marginBottom: 'var(--space-sm)' }}>
-                      {community.description}
-                    </p>
-                    <div className="explore__trending-meta text-muted" style={{ fontSize: '9px' }}>
-                      {community.memberCount} members · {community.postCount} posts
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
+              {joinedCommunities.length === 0 ? (
+                <div className="profile-empty">
+                  <p className="text-muted">You haven't joined a community yet.</p>
+                  <Button size="sm" onClick={() => navigate('/explore#communities')}>Browse communities</Button>
+                </div>
+              ) : (
+                <div className="profile-communities-grid-wrapper">
+                  {joinedCommunities.map((community) => (
+                    <motion.div
+                      key={community.id}
+                      className="profile-community sticker sticker--hover"
+                      style={{ '--card-accent': community.color }}
+                      onClick={() => navigate(`/community/${community.id}`)}
+                    >
+                      <span className="profile-community__bar" style={{ backgroundColor: community.color }} />
+                      <h4 className="profile-community__name">{community.name}</h4>
+                      <p className="profile-community__desc text-muted">{community.description}</p>
+                      <span className="profile-community__meta text-muted">
+                        {community.memberCount} members · {community.postCount} posts
+                      </span>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
             </div>
           </motion.div>
         );
@@ -161,7 +198,7 @@ export default function Profile() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <HobbiesCard hobbies={profile.hobbies} />
+            <HobbiesCard hobbies={hobbies} />
           </motion.div>
         );
 
@@ -172,7 +209,7 @@ export default function Profile() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <ActivityCard activities={profile.activities} onDelete={handleDeleteActivity} />
+            <PostsCard title="My Posts" posts={posts} empty={noPosts} />
           </motion.div>
         );
 
@@ -182,22 +219,18 @@ export default function Profile() {
             key="saved-tab"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="profile-card"
           >
-            <div className="profile-card__header">
-              <h3 className="profile-card__title">Saved Items</h3>
-            </div>
-            <div className="profile-card__body">
-              <div className="profile-activity-list">
-                <div className="profile-activity-item" style={{ alignItems: 'center', padding: 'var(--space-xl)', textAlign: 'center', background: 'var(--bg)' }}>
-                  <Heart size={32} style={{ marginBottom: 'var(--space-sm)', color: 'var(--pink)' }} />
-                  <h4 className="profile-activity-item__title">No saved posts yet</h4>
-                  <p className="text-muted" style={{ fontSize: 'var(--text-xs)' }}>
-                    Save discussions and resources you want to read again later!
-                  </p>
+            <PostsCard
+              title="Saved"
+              posts={savedPosts}
+              empty={
+                <div className="profile-empty profile-empty--center">
+                  <Bookmark size={32} style={{ color: 'var(--blue)' }} />
+                  <p className="text-muted">Tap the bookmark on any post to keep it here for later.</p>
+                  <Button size="sm" variant="secondary" onClick={() => navigate('/ground')}>Browse your feed</Button>
                 </div>
-              </div>
-            </div>
+              }
+            />
           </motion.div>
         );
 
@@ -223,34 +256,39 @@ export default function Profile() {
                 {configured && !user && (
                   <>
                     <p className="profile-account__text">You're browsing as a guest.</p>
-                    <Button size="sm" icon={<LogIn size={15} />} onClick={() => openSignIn()}>Sign in with email</Button>
+                    <div className="profile-account__buttons">
+                      <Button size="sm" icon={<UserPlus size={15} />} onClick={() => navigate('/signup')}>Create an account</Button>
+                      <Button size="sm" variant="secondary" icon={<LogIn size={15} />} onClick={() => openSignIn()}>Log in</Button>
+                    </div>
                   </>
                 )}
                 {configured && user && (
                   <>
                     <p className="profile-account__text">Signed in as <strong>{user.email}</strong></p>
-                    <Button size="sm" variant="secondary" icon={<LogOut size={15} />} onClick={signOut}>Sign out</Button>
+                    <Button size="sm" variant="secondary" icon={<LogOut size={15} />} onClick={signOut}>Log out</Button>
                   </>
                 )}
               </div>
+              {configured && user && (
+                <>
+                  <section className="profile-settings__section" aria-labelledby="your-details-title">
+                    <div className="profile-settings__head">
+                      <h4 id="your-details-title" className="mono-label text-muted">Your details</h4>
+                      <span className="profile-settings__private"><Lock size={12} aria-hidden="true" /> Only you can see these</span>
+                    </div>
+                    <MemberDetails />
+                  </section>
+                  <section className="profile-settings__section" aria-labelledby="password-title">
+                    <h4 id="password-title" className="mono-label text-muted">Password</h4>
+                    <PasswordSection />
+                  </section>
+                </>
+              )}
               <div style={{ borderTop: '1.5px solid var(--border-light)', paddingTop: 'var(--space-md)' }}>
                 <label className="text-muted" style={{ fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase' }}>Theme preference</label>
                 <p className="text-secondary" style={{ fontSize: 'var(--text-sm)', marginTop: '2px' }}>
                   You can change the global theme from the floating bottom navigation.
                 </p>
-              </div>
-              <div style={{ borderTop: '1.5px solid var(--border-light)', paddingTop: 'var(--space-md)' }}>
-                <label className="text-muted" style={{ fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase' }}>Notification settings</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', marginTop: 'var(--space-sm)' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
-                    <input type="checkbox" defaultChecked />
-                    <span>Email updates for replies to my posts</span>
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
-                    <input type="checkbox" defaultChecked />
-                    <span>Weekly digest of trending discussions</span>
-                  </label>
-                </div>
               </div>
             </div>
           </motion.div>
@@ -287,27 +325,27 @@ export default function Profile() {
         <div className="profile-grid">
           {/* Main Column */}
           <main className="profile-grid__main">
-            {/* Guests see the sample profile until they sign in */}
+            {/* Guests' profiles live in this browser until they sign in */}
             {configured && !user && (
               <motion.button
                 type="button"
                 className="profile-guest-banner"
                 variants={staggerItem}
-                onClick={() => openSignIn('Sign in to make this profile yours.')}
+                onClick={() => navigate('/signup')}
               >
                 <span className="mono-label">Guest</span>
-                <span>You're viewing a sample profile. <strong>Sign in to make it yours →</strong></span>
+                <span>Your profile is only saved in this browser. <strong>Create your free account →</strong></span>
               </motion.button>
             )}
 
             {/* Header section — keyed so its edit form picks up a freshly loaded profile */}
             <motion.section variants={staggerItem}>
-              <ProfileHeader key={profile.id ?? 'local'} data={profile} onUpdate={updateProfile} />
+              <ProfileHeader key={profile.id ?? 'local'} data={profile} onUpdate={updateProfile} onUpload={uploadImage} />
             </motion.section>
 
             {/* Stats section */}
             <motion.section variants={staggerItem}>
-              <ProfileStats stats={profile.stats} />
+              <ProfileStats stats={stats} />
             </motion.section>
 
             {/* Navigation Tabs */}
@@ -326,20 +364,18 @@ export default function Profile() {
           {/* Right Sidebar Column */}
           <aside className="profile-grid__right">
             <motion.div variants={staggerItem}>
-              <ShareVibeCard vibe={profile.vibe} />
+              <ShareVibeCard hobbies={hobbies} />
             </motion.div>
-            
+
             <motion.div variants={staggerItem}>
-              <ProfileCompletionCard items={profile.completionItems} />
+              <ProfileCompletionCard items={completionItems} />
             </motion.div>
-            
-            <motion.div {...revealOnScroll}>
-              <ConnectionsCard connections={profile.connections} />
-            </motion.div>
-            
-            <motion.div {...revealOnScroll}>
-              <AchievementsCard achievements={profile.achievements} />
-            </motion.div>
+
+            {socialOn && user && (
+              <motion.div variants={staggerItem}>
+                <ConnectionsCard />
+              </motion.div>
+            )}
           </aside>
         </div>
       </motion.div>

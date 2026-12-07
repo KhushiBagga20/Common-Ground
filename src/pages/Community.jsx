@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Users, MessageCircle, ArrowLeft, Heart, Share2,
+  Users, MessageCircle, ArrowLeft,
   Plus, Sparkles, Info,
 } from 'lucide-react';
 import PageCanvas from '../components/layout/PageCanvas';
@@ -13,10 +13,12 @@ import Sunflower from '../components/common/Sunflower';
 import KineticCheckerboard from '../components/common/KineticCheckerboard';
 import Stamp from '../components/common/Stamp';
 import Ticker from '../components/common/Ticker';
+import PostCard from '../components/feed/PostCard';
 import { celebrate } from '../lib/celebrate';
-import { revealAt, isDarkColor } from '../lib/motion';
+import { isDarkColor } from '../lib/motion';
 import { useAppData } from '../context/AppDataContext';
-import { users } from '../data/users';
+import { useSocial } from '../context/SocialContext';
+import PersonRow from '../components/people/PersonRow';
 import { staggerContainer, staggerItem } from '../animations/variants';
 import './Community.css';
 
@@ -26,36 +28,6 @@ import './Community.css';
 const PASTEL_KEYS = ['pink', 'yellow', 'green', 'blue', 'purple', 'peach', 'mint'];
 function pastelForTag(tag, index) {
   return PASTEL_KEYS[index % PASTEL_KEYS.length];
-}
-
-// Post-type badge colors
-const POST_TYPE_PASTEL = {
-  discussion: 'blue',
-  question:   'yellow',
-  project:    'green',
-  idea:       'purple',
-  default:    'peach',
-};
-
-function postTypePastel(type) {
-  return POST_TYPE_PASTEL[type] || POST_TYPE_PASTEL.default;
-}
-
-// Format relative time (very simple)
-function timeAgo(isoString) {
-  const diff = Date.now() - new Date(isoString).getTime();
-  const h = Math.floor(diff / 3_600_000);
-  if (h < 1) return 'just now';
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  if (d < 7) return `${d}d ago`;
-  return `${Math.floor(d / 7)}w ago`;
-}
-
-// Avatar background colors cycling
-const AVATAR_COLORS = ['#FFD43B', '#FF8FAB', '#B8F0D0', '#D9BBFF', '#FFCCAA', '#A8D8FF'];
-function avatarColor(index) {
-  return AVATAR_COLORS[index % AVATAR_COLORS.length];
 }
 
 /* ── Decorative doodle SVGs (inline, pointer-events:none) ─────── */
@@ -130,7 +102,7 @@ const HERO_PATTERNS = ['dots', 'stripes', 'grid', 'rings'];
 export default function Community() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { getCommunity, getHobby, postsForCommunity, isJoined, toggleJoin, isLiked, toggleLike } = useAppData();
+  const { getCommunity, getHobby, postsForCommunity, isJoined, toggleJoin } = useAppData();
 
   const community      = getCommunity(id);
   const communityPosts = community ? postsForCommunity(id) : [];
@@ -145,15 +117,16 @@ export default function Community() {
     if (await toggleJoin(id)) celebrate(el);
   };
 
-  const handleLike = async (e, postId) => {
-    const el = e.currentTarget;
-    if (await toggleLike(postId)) celebrate(el, { count: 8, shapes: ['heart'] });
-  };
-
-  const members = useMemo(() => {
-    if (!community) return [];
-    return users.filter(u => u.communities.includes(id)).slice(0, 5);
-  }, [id, community]);
+  // People here: the latest members, refreshed when you join or leave
+  const { available: socialOn, fetchCommunityMembers } = useSocial();
+  const [members, setMembers] = useState([]);
+  const memberCount = community?.memberCount;
+  useEffect(() => {
+    if (!socialOn || memberCount == null) return;
+    let cancelled = false;
+    fetchCommunityMembers(id, 6).then(list => { if (!cancelled) setMembers(list); });
+    return () => { cancelled = true; };
+  }, [socialOn, id, joined, memberCount, fetchCommunityMembers]);
 
   /* ── Not found ─────────────────────────────────────────────── */
   if (!community) {
@@ -363,91 +336,9 @@ export default function Community() {
 
             {/* Posts */}
             <div className="comm__posts">
-              {communityPosts.map((post, i) => {
-                const authorName = post.authorName || 'Anonymous';
-                const liked = isLiked(post.id);
-                const pastel  = postTypePastel(post.type);
-
-                return (
-                  <motion.article
-                    key={post.id}
-                    className="comm__post sticker"
-                    {...revealAt(i, 1)}
-                  >
-                    {/* Post header */}
-                    <div className="comm__post-head">
-                      <div
-                        className="comm__post-avatar"
-                        style={{ background: avatarColor(i) }}
-                        onClick={() => navigate('/profile')}
-                        role="button"
-                        tabIndex={0}
-                      >
-                        {authorName.charAt(0)}
-                      </div>
-                      <div className="comm__post-author-info">
-                        <span className="comm__post-author-name" onClick={() => navigate('/profile')} role="button" tabIndex={0}>
-                          {authorName}
-                        </span>
-                        <span className="comm__post-timestamp text-muted">
-                          {timeAgo(post.createdAt)}
-                        </span>
-                      </div>
-                      <span className={`comm__post-type-badge comm__post-type-badge--${pastel}`}>
-                        {post.type}
-                      </span>
-                    </div>
-
-                    {/* Post content */}
-                    <h3 className="comm__post-title">{post.title}</h3>
-                    {post.body && (
-                      <p className="comm__post-body text-muted">{post.body}</p>
-                    )}
-
-                    {/* Post tags */}
-                    {post.tags && post.tags.length > 0 && (
-                      <div className="comm__post-tags">
-                        {post.tags.slice(0, 3).map((t, ti) => (
-                          <span key={t} className={`comm__tag comm__tag--sm comm__tag--${pastelForTag(t, ti + 2)}`}>
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Post actions */}
-                    <div className="comm__post-actions">
-                      <motion.button
-                        className={`comm__post-action ${liked ? 'comm__post-action--liked' : ''}`}
-                        onClick={(e) => handleLike(e, post.id)}
-                        whileTap={{ scale: 0.85 }}
-                        transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-                        aria-label={liked ? 'Unlike post' : 'Like post'}
-                        aria-pressed={liked}
-                      >
-                        <span key={String(liked)} className={liked ? 'pop' : ''} style={{ display: 'inline-flex' }}>
-                          <Heart size={14} strokeWidth={2} fill={liked ? '#FF8FAB' : 'none'} />
-                        </span>
-                        <span>{liked ? 'Liked' : 'Like'} · <Ticker value={post.likeCount ?? 0} /></span>
-                      </motion.button>
-
-                      <div className="comm__post-action comm__post-action--replies">
-                        <MessageCircle size={14} strokeWidth={2} />
-                        <span>{post.replyCount} {post.replyCount === 1 ? 'reply' : 'replies'}</span>
-                      </div>
-
-                      <motion.button
-                        className="comm__post-action"
-                        whileTap={{ scale: 0.9 }}
-                        aria-label="Share post"
-                      >
-                        <Share2 size={14} strokeWidth={2} />
-                        <span>Share</span>
-                      </motion.button>
-                    </div>
-                  </motion.article>
-                );
-              })}
+              {communityPosts.map((post, i) => (
+                <PostCard key={post.id} post={post} index={i} />
+              ))}
 
               {/* Empty state */}
               {communityPosts.length === 0 && (
@@ -466,33 +357,20 @@ export default function Community() {
           <motion.aside className="comm__sidebar" variants={staggerItem}>
 
             {/* Card 1 — People Here */}
-            {members.length > 0 && (
+            {socialOn && (
               <div className="comm__sidebar-card comm__sidebar-card--mint">
                 <div className="comm__sidebar-card-accent" style={{ background: '#B8F0D0' }} />
                 <div className="comm__sidebar-card-inner">
                   <h3 className="comm__sidebar-title">People Here 🌻</h3>
-                  <div className="comm__members">
-                    {members.map((member, i) => (
-                      <motion.div
-                        key={member.id}
-                        className="comm__member"
-                        onClick={() => navigate('/profile')}
-                        whileHover={{ x: 3 }}
-                        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                      >
-                        <div
-                          className="comm__member-avatar"
-                          style={{ background: avatarColor(i), borderColor: avatarColor(i) }}
-                        >
-                          {member.name.charAt(0)}
-                        </div>
-                        <div className="comm__member-info">
-                          <span className="comm__member-name">{member.name}</span>
-                          <span className="comm__member-bio text-muted">{member.bio}</span>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
+                  {members.length > 0 ? (
+                    <ul className="people-list">
+                      {members.map(member => <PersonRow key={member.id} person={member} />)}
+                    </ul>
+                  ) : (
+                    <p className="text-muted" style={{ fontSize: 'var(--text-sm)' }}>
+                      {joined ? "You're the first one here. Bring a friend!" : 'No members yet. Be the first to join!'}
+                    </p>
+                  )}
                 </div>
               </div>
             )}

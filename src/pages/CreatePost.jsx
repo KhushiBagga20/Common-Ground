@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, Send, Image, BarChart2, CalendarDays, Link2,
   Bold, Italic, List, Quote, Code2, ChevronDown, Globe, Settings2,
-  Plus, X, Trash2, ExternalLink,
+  Plus, X, ExternalLink,
 } from 'lucide-react';
 import PageCanvas from '../components/layout/PageCanvas';
 import InterestTag from '../components/common/InterestTag';
@@ -99,7 +99,7 @@ export default function CreatePost() {
   const bodyRef  = useRef(null);
   const fileRef  = useRef(null);
   const { hobbies, communities, createPost } = useAppData();
-  const { profile, updateProfile } = useProfile();
+  const { profile } = useProfile();
 
   // Core post state
   const [postType,          setPostType]          = useState('discussion');
@@ -249,9 +249,6 @@ export default function CreatePost() {
   const handleSubmit = async (e) => {
     if (submitting) return;
     const button = e?.currentTarget;
-    const interestNames = selectedInterests
-      .map(id => id.startsWith('custom:') ? id.replace('custom:', '') : hobbies.find(h => h.id === id)?.name)
-      .filter(Boolean);
 
     // The post lands in the first picked hobby's community, if it has one
     const firstHobby = hobbies.find(h => h.id === selectedInterests[0]);
@@ -272,22 +269,7 @@ export default function CreatePost() {
     setSubmitting(false);
     if (!post) return;
 
-    const newActivity = {
-      id:          Date.now(),
-      postId:      post.id,
-      userCreated: true,          // sentinel: this post can be deleted
-      type:        postType,
-      community:   community?.name ?? firstHobby?.name ?? customTags[0] ?? 'General',
-      title:       title,
-      body:        body,
-      interests:   interestNames,
-      timestamp:   'Just now',
-      replies:     0,
-      createdAt:   post.createdAt,
-      // Uploaded media has a URL; demo mode keeps the local data URL
-      ...(post.attachments?.media?.url ? post.attachments : attachments),
-    };
-    updateProfile({ activities: [newActivity, ...(profile?.activities ?? [])] });
+    // Your profile's activity is built from your posts, so there's nothing else to save
 
     celebrate(button, { count: 24 });
     setSubmitted(community ?? { name: 'Ground' });

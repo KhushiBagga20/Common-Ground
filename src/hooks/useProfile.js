@@ -2,20 +2,35 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { toast } from '../lib/toast';
 import { useAuth } from '../context/AuthContext';
-import { profileData } from '../data/profileData';
+import { newProfile, PROFILE_FIELDS } from '../data/profileData';
+import { shrinkImage, blobToDataUrl } from '../lib/images';
 
 const LOCAL_KEY = 'cg-profile';
 // Columns on the profiles table; everything else lives in its `details` jsonb
 const COLUMNS = ['name', 'role', 'bio', 'location', 'website'];
+// Pictures: longest side in pixels when signed in (Storage) and in demo mode (this browser)
+const IMAGE_SIZES = { avatar: { stored: 512, local: 192 }, cover: { stored: 1600, local: 900 } };
+const AVATAR_BUCKET = 'avatars';
+
+/* Only the editable fields — older saves also held sample stats and badges */
+function pickFields(source) {
+  const out = {};
+  for (const key of PROFILE_FIELDS) {
+    if (source?.[key] != null) out[key] = source[key];
+  }
+  return out;
+}
 
 function readLocalProfile() {
   try {
     const saved = localStorage.getItem(LOCAL_KEY);
-    if (saved) return JSON.parse(saved);
+    if (saved) return { ...newProfile(), ...pickFields(JSON.parse(saved)) };
   } catch {
-    // fall through to the sample profile
+    // fall through to a fresh profile
   }
-  return profileData;
+  const fresh = newProfile();
+  writeLocalProfile(fresh);
+  return fresh;
 }
 
 function writeLocalProfile(profile) {
@@ -26,24 +41,20 @@ function writeLocalProfile(profile) {
   }
 }
 
-/* A new account starts from the sample layout, with its own name and no activity */
 function fromRow(row) {
-  const details = row.details ?? {};
-  const isNew = Object.keys(details).length === 0;
-  const base = isNew
-    ? { ...profileData, activities: [], joined: `Joined ${new Date(row.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` }
-    : profileData;
-  const profile = { ...base, ...details, id: row.id };
+  const profile = { ...newProfile(row.name ?? 'Explorer', row.created_at), ...row.details, id: row.id };
   for (const col of COLUMNS) {
     if (row[col] != null) profile[col] = row[col];
   }
+  profile.avatarUrl = row.avatar_url ?? null;
   return profile;
 }
 
 function toRow(profile) {
   const details = { ...profile };
   delete details.id;
-  const row = { details };
+  delete details.avatarUrl;
+  const row = { details, avatar_url: profile.avatarUrl ?? null };
   for (const col of COLUMNS) {
     row[col] = profile[col] ?? null;
     delete details[col];
@@ -51,10 +62,17 @@ function toRow(profile) {
   return row;
 }
 
+/* The Storage path inside the avatars bucket, from one of its public URLs */
+function avatarPath(url) {
+  const marker = `/object/public/${AVATAR_BUCKET}/`;
+  const at = typeof url === 'string' ? url.indexOf(marker) : -1;
+  return at === -1 ? null : decodeURIComponent(url.slice(at + marker.length));
+}
+
 /**
- * The profile shown on /profile. Signed in: your row in Supabase.
- * Otherwise: the sample profile, with edits kept in this browser.
- * Returns { profile, updateProfile, loading }.
+ * Your editable profile. Signed in: your row in Supabase.
+ * Otherwise (demo mode): kept in this browser.
+ * Returns { profile, updateProfile, uploadImage, loading }.
  */
 export function useProfile() {
   const { configured, user } = useAuth();
@@ -100,9 +118,40 @@ export function useProfile() {
     if (error) toast({ title: "Couldn't save your profile", body: error.message, tone: 'red' });
   }, [signedIn, userId]);
 
+  /**
+   * Set your profile picture ('avatar') or banner ('cover') from a picked file.
+   * Signed in: shrunk and uploaded to Storage under avatars/<your id>/, and the old one removed.
+   * Demo mode: shrunk further and kept in this browser.
+   */
+  const uploadImage = useCallback(async (kind, file) => {
+    const size = IMAGE_SIZES[kind];
+    const fieldsFor = url => (kind === 'avatar' ? { avatarUrl: url } : { cover: { type: 'image', value: url } });
+    try {
+      if (!signedIn) {
+        const url = await blobToDataUrl(await shrinkImage(file, size.local, 0.8));
+        await updateProfile(fieldsFor(url));
+        return url;
+      }
+      const previous = kind === 'avatar' ? remoteRef.current?.avatarUrl : remoteRef.current?.cover?.value;
+      const blob = await shrinkImage(file, size.stored);
+      const path = `${userId}/${kind}-${Date.now()}.jpg`;
+      const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
+      await updateProfile(fieldsFor(data.publicUrl));
+      const oldPath = avatarPath(previous);
+      if (oldPath) supabase.storage.from(AVATAR_BUCKET).remove([oldPath]);
+      return data.publicUrl;
+    } catch (err) {
+      toast({ title: "Couldn't use that picture", body: err.message, tone: 'red' });
+      return null;
+    }
+  }, [signedIn, userId, updateProfile]);
+
   return {
     profile: signedIn ? remote : local,
     updateProfile,
+    uploadImage,
     loading: Boolean(signedIn && !remote),
   };
 }
