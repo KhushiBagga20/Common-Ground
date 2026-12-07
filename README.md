@@ -415,21 +415,26 @@ npm run lint
 
 ## 🗄️ Backend (Supabase)
 
-The app runs in **demo mode** out of the box: sample data, with your joins, likes, RSVPs and posts kept in this browser. Connect Supabase to get real accounts and shared data.
+The app runs in **demo mode** out of the box: sample data, with your joins, likes, saves, RSVPs, posts, replies and profile picture kept in this browser. Accounts, following people and notifications need Supabase, so they only appear once it's connected.
 
 1. **Create a project** at [supabase.com](https://supabase.com).
-2. **Create the tables.** In the dashboard's SQL Editor, run [`supabase/migrations/20261026120000_init.sql`](supabase/migrations/20261026120000_init.sql), then [`supabase/seed.sql`](supabase/seed.sql). If you use the Supabase CLI, `supabase db push` and `supabase db reset` do the same.
-3. **Allow the sign-in redirect.** Under Authentication → URL Configuration, add `http://localhost:5173/**` (and your deployed URL) to Redirect URLs. Email magic links are on by default.
-4. **Add your keys.** Copy `.env.example` to `.env.local` and fill in the project URL and anon key from Project Settings → API. Restart `npm run dev`.
+2. **Create the tables.** In the dashboard's SQL Editor, run every file in [`supabase/migrations`](supabase/migrations) in name order, then [`supabase/seed.sql`](supabase/seed.sql). If you use the Supabase CLI, `supabase db push` and `supabase db reset` do the same.
+3. **Set up sign-up.** Under Authentication → URL Configuration, set the Site URL to your deployed URL and add `http://localhost:5173/**` and `https://<your-site>/**` to Redirect URLs, so email links come back to the app. Then choose how new accounts start:
+   - **Straight in:** Authentication → Sign In / Providers → Email → turn off **Confirm email**. Sign-up logs people in immediately.
+   - **Confirm by email:** leave it on, and add your own SMTP under Authentication → Emails. Supabase's built-in email only reaches your project's team and sends a few an hour.
+4. **Add your keys.** Copy `.env.example` to `.env.local` and fill in the project URL and anon key from Project Settings → API. Restart `npm run dev`. On Vercel, add the same two variables under Project Settings → Environment Variables.
 
 | What | Where it lives |
 |:-----|:---------------|
-| Hobbies, communities, events, posts | public tables, readable by anyone |
-| Your profile, interests and activity | `profiles` (one row per account, created on sign-up) |
-| Joins, likes, RSVPs | `community_members`, `post_likes`, `event_rsvps` — only you can see or change yours |
-| Post images | the public `post-media` Storage bucket, under your user id |
+| Hobbies, communities, events, posts, replies | public tables, readable by anyone |
+| Your profile (name, bio, city, picture, hobbies) | `profiles` — one row per account, filled in from the sign-up page |
+| Your sign-up details (age, workshops, formats, availability, goals, email opt-in) | `member_details` — private: only you can read or edit yours |
+| Joins, follows | `community_members`, `follows` — public, but only you can add or remove yours |
+| Likes, saves, RSVPs | `post_likes`, `saved_posts`, `event_rsvps` — only you can see or change yours |
+| Notifications | `notifications` — written by the database when someone replies, likes or follows; only you can read yours |
+| Pictures | public Storage buckets `post-media` and `avatars`, under your user id |
 
-Member, like and interested counts are kept by database triggers. Row-level security means people can only write their own rows.
+Member, post, like, reply and interested counts start at zero and are kept by database triggers. Row-level security means people can only write their own rows. New posts, replies, count changes and your notifications arrive live over Supabase Realtime.
 
 If you edit the sample data in `src/data`, regenerate the seed with `npm run db:seed-sql`.
 
