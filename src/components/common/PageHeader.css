@@ -157,3 +157,44 @@
     right: 10px;
   }
 }
+
+/* Buttons that sit on a coloured hero */
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  box-shadow: 3px 3px 0 var(--paper);
+  transition: translate 0.4s var(--ease-press), box-shadow 0.4s var(--ease-press);
+}
+
+.hero-btn:hover {
+  translate: -1px -1px;
+  box-shadow: 4px 4px 0 var(--paper);
+}
+
+.hero-btn:active {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 var(--paper);
+  transition-duration: 0.06s;
+}
+
+.hero-btn--light {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.hero-btn--light:hover {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.hero-btn--light:active {
+  box-shadow: 0 0 0 var(--ink);
+}

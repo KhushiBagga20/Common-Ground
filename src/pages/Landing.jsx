@@ -8,9 +8,9 @@ import SunflowerGroup from '../components/common/SunflowerGroup';
 import TextLoop from '../components/common/TextLoop';
 import HobbyCloud from '../components/landing/HobbyCloud';
 import HobbyPath from '../components/landing/HobbyPath';
-import HobbyCardStack from '../components/landing/HobbyCardStack';
 import LandingJourney from '../components/landing/LandingJourney';
 import Footer from '../components/layout/Footer';
+import AuthButtons from '../components/auth/AuthButtons';
 import { useTheme } from '../hooks/useTheme';
 import { staggerContainer, staggerItem } from '../animations/variants';
 import './Landing.css';
@@ -87,6 +87,9 @@ export default function Landing() {
       >
         {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
       </motion.button>
+
+      {/* Log in / Join (hidden once you're signed in) */}
+      <AuthButtons className="landing__auth" />
 
       {/* Full-page checkerboard background */}
       <InteractiveCheckerboard />
@@ -187,7 +190,6 @@ export default function Landing() {
           ====================================================== */}
       <HobbyCloud />
       <HobbyPath />
-      <HobbyCardStack />
       <LandingJourney />
       <Footer />
     </div>

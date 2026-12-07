@@ -35,6 +35,18 @@
   color: var(--text);
 }
 
+/* Log in / Join, to the left of the theme toggle */
+.landing__auth {
+  position: fixed;
+  top: var(--space-lg);
+  right: calc(var(--space-lg) + 52px);
+  z-index: var(--z-nav);
+  padding: 3px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
 /* ============================================
    HERO — two-column: copy + sunflower
    ============================================ */

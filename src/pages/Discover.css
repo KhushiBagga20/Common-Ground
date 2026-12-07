@@ -1,152 +1,784 @@
 /* ============================================
-   DISCOVER PAGE — Full-Screen Hobby Tinder
+   DISCOVER — the hobby swipe deck
+   Intro and your picks on the left, the pile on the right;
+   stacked on phones. No dock: it's a focused, full-screen moment.
    ============================================ */
 
 .discover {
-  min-height: 100vh;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: 18px clamp(16px, 4vw, 48px) 28px;
+  overflow-x: hidden;
+}
+
+/* ── Top bar ── */
+.discover__bar {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.discover__brand {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.discover__bar-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+.discover__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--border);
+  transition: translate 0.4s var(--ease-press), box-shadow 0.4s var(--ease-press);
+}
+
+.discover__chip:hover {
+  translate: -1px -1px;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.discover__chip:active {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 var(--border);
+  transition-duration: 0.06s;
+}
+
+.discover__chip--icon {
+  justify-content: center;
+  width: 38px;
+  padding: 0;
+}
+
+.discover__skip {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.discover__skip:hover {
+  color: var(--text);
+}
+
+/* ── Layout ── */
+.discover__layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  align-items: center;
+  gap: clamp(32px, 6vw, 96px);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-top: var(--space-lg);
+}
+
+/* ── Intro column ── */
+.discover__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.discover__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.discover__led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--purple);
+  box-shadow: 0 0 0 1.5px var(--ink), 0 0 8px 1px var(--purple);
+}
+
+.discover__title {
+  font-size: clamp(3.2rem, 7.4vw, 6.4rem);
+  color: var(--text);
+}
+
+.discover__title .outline-word {
+  --outline-fill: var(--pink);
+  display: inline-block;
+}
+
+.discover__lede {
+  max-width: 440px;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* Progress: one key per card */
+.discover__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(440px, 100%);
+}
+
+.discover__meter {
+  display: flex;
+  align-self: stretch;
+  gap: 5px;
+  padding-top: 4px;
+}
+
+.discover__tick {
+  flex: 1;
+  height: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  transition: background-color 0.3s var(--ease-out), translate 0.3s var(--ease-spring), box-shadow 0.3s var(--ease-out);
+}
+
+.discover__tick--current {
+  translate: 0 -3px;
+  box-shadow: 0 3px 0 var(--border);
+}
+
+.discover__tick--liked {
+  background: var(--tick);
+}
+
+.discover__tick--skipped {
+  background: repeating-linear-gradient(135deg, var(--border-light) 0 3px, transparent 3px 6px), var(--surface);
+}
+
+.discover__count {
+  color: var(--text);
+}
+
+/* Your picks */
+.discover__picks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 92px;
+}
+
+.discover__picks-empty {
+  font-size: var(--text-sm);
+}
+
+.discover__pick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 460px;
+}
+
+.discover__pick,
+.deck-done__picks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--pick);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--border);
+}
+
+.discover__keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.discover__keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--border);
+  color: var(--text);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+}
+
+.discover__keys kbd:not(:first-child) {
+  margin-left: 8px;
+}
+
+/* ── Play column ── */
+.discover__play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.discover__note-slot {
+  display: grid;
+  place-items: center;
+  height: 44px;
+}
+
+.discover__note {
+  padding: 3px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-accent);
+  font-size: 1.3rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.discover__note--yes {
+  background: var(--yellow);
+}
+
+.discover__stage {
+  position: relative;
+  width: min(360px, 100%);
+  height: clamp(370px, calc(100dvh - 370px), 460px);
+  margin-top: 6px;
+}
+
+/* ── A card ── */
+.hcard-slot {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+
+.hcard {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2.5px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 6px 6px 0 var(--border);
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.hcard--top {
+  cursor: grab;
+}
+
+.hcard__band {
+  position: relative;
+  flex: 0 0 46%;
+  border-bottom: 2.5px solid var(--border);
+  background-color: var(--hobby);
+  background-image: radial-gradient(circle, rgba(17, 17, 17, 0.1) 1.6px, transparent 2.2px);
+  background-size: 16px 16px;
+  isolation: isolate;
+}
+
+/* Paper grain, like the page heroes */
+.hcard__band::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.hcard__no,
+.hcard__tag {
+  position: absolute;
+  top: 16px;
+  padding: 5px 10px 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+}
+
+.hcard__no {
+  left: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.hcard__tag {
+  right: 16px;
+  max-width: calc(100% - 128px);
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hcard__sticker {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  border: 2.5px solid var(--ink);
+  border-radius: 26px;
+  background: var(--paper);
+  box-shadow: 5px 5px 0 var(--ink);
+  font-size: 3.6rem;
+  line-height: 1;
+  translate: -50% -50%;
+  rotate: -6deg;
+}
+
+.hcard__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 0;
+  padding: 16px 22px 8px;
+}
+
+.hcard__yours {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--green);
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.hcard__name {
+  /* Short names stay big; long ones shrink to fit the card on one line (--chars is set per card) */
+  font-size: min(2.9rem, calc((100cqi - 48px) / (var(--chars, 10) * 0.6)));
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.hcard__desc {
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.hcard__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin: 0 22px;
+  padding: 12px 0 16px;
+  border-top: 1.5px dashed var(--border-light);
+  color: var(--text);
+}
+
+.hcard__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hcard__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--hobby);
+  box-shadow: 0 0 0 1.5px var(--border);
+}
+
+/* Rubber stamps while you drag */
+.hcard__stamp {
+  position: absolute;
+  top: 64px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px 4px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 2rem;
+  box-shadow: 3px 3px 0 var(--ink);
+  pointer-events: none;
+}
+
+.hcard__stamp--yes {
+  right: 16px;
+  background: var(--green);
+  rotate: 10deg;
+}
+
+.hcard__stamp--no {
+  left: 16px;
+  background: var(--paper);
+  rotate: -10deg;
+}
+
+/* ── All done ── */
+/* Doubled class so it beats the per-screen stage heights further down */
+.discover__stage.discover__stage--done {
+  height: auto;
+}
+
+.deck-done {
+  position: relative;
+  min-height: clamp(370px, calc(100dvh - 370px), 460px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  position: relative;
-  padding: var(--space-2xl) var(--space-lg);
-  overflow: hidden;
-}
-
-/* Header area */
-.discover__header {
+  gap: 12px;
+  padding: 28px 24px;
+  border: 2.5px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 6px 6px 0 var(--border);
   text-align: center;
-  margin-bottom: var(--space-xl);
-  position: relative;
-  z-index: 2;
 }
 
-.discover__title {
-  font-size: clamp(2.2rem, 5vw, 3.5rem);
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1;
+.deck-done__burst {
+  position: absolute;
+  top: -22px;
+  right: -18px;
+}
+
+.deck-done__title {
+  font-size: clamp(2.4rem, 4vw, 2.9rem);
   color: var(--text);
-  margin-bottom: var(--space-sm);
 }
 
-.discover__subtitle {
-  font-size: var(--text-base);
-  color: var(--muted);
-  font-weight: 500;
-  max-width: 400px;
-  margin: 0 auto;
+.deck-done__title .outline-word {
+  --outline-fill: var(--yellow);
 }
 
-/* Meta row — counter + feedback */
-.discover__meta {
+.deck-done__text {
+  max-width: 280px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.deck-done__picks {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-md);
-  margin-top: var(--space-md);
+  gap: 6px;
 }
 
-.discover__progress-badge {
+.deck-done__picks li {
+  padding: 4px 10px;
+  font-size: var(--text-xs);
+}
+
+.deck-done__actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.deck-done__actions .hero-btn--light {
+  border-color: var(--border);
+}
+
+.deck-done__again {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text);
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: 4px 14px;
-}
-
-.discover__feedback {
-  font-family: var(--font-accent);
-  font-size: var(--text-lg);
+  font-weight: 700;
   color: var(--muted);
-  font-weight: 600;
 }
 
-/* Deck wrapper — enlarged */
-.discover__deck {
+.deck-done__again:hover {
+  color: var(--text);
+}
+
+/* ── Controls ── */
+/* The cards behind poke out about 30px under the stage, so the buttons sit clear of them */
+.discover__controls {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 54px 0 24px;
+}
+
+.deck-btn {
   position: relative;
-  z-index: 2;
-  transform: scale(1.15);
-  transform-origin: top center;
-}
-
-/* Back button */
-.discover__back {
-  position: fixed;
-  top: var(--space-lg);
-  left: var(--space-lg);
-  z-index: var(--z-nav);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 2.5px solid var(--border);
+  border-radius: 50%;
   background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-  font-weight: 600;
   color: var(--text);
-  cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-out),
-              background var(--duration-fast) var(--ease-out);
+  box-shadow: 4px 4px 0 var(--border);
+  transition: translate 0.4s var(--ease-press), box-shadow 0.4s var(--ease-press), background-color 0.15s var(--ease-out);
 }
 
-.discover__back:hover {
-  transform: translateY(-2px);
-  background: var(--bg);
+.deck-btn:hover:not(:disabled) {
+  translate: -1px -2px;
+  box-shadow: 5px 6px 0 var(--border);
 }
 
-/* Theme toggle */
-.discover__theme-toggle {
-  position: fixed;
-  top: var(--space-lg);
-  right: var(--space-lg);
-  z-index: var(--z-nav);
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
+.deck-btn:active:not(:disabled) {
+  translate: 3px 3px;
+  box-shadow: 1px 1px 0 var(--border);
+  transition-duration: 0.06s;
+}
+
+.deck-btn:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.deck-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.deck-btn__label {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  translate: -50% 0;
+  font-size: 10px;
   color: var(--muted);
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  transition: all var(--duration-fast) var(--ease-out);
+  white-space: nowrap;
 }
 
-.discover__theme-toggle:hover {
-  color: var(--text);
+.deck-btn--skip:hover:not(:disabled) {
+  background: var(--red);
+  color: var(--ink);
 }
 
-/* Responsive */
-@media (max-width: 640px) {
-  .discover {
-    padding: var(--space-xl) var(--space-md);
-    justify-content: flex-start;
-    padding-top: 80px;
+.deck-btn--undo {
+  width: 46px;
+  height: 46px;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.deck-btn--like {
+  width: 74px;
+  height: 74px;
+  background: var(--pink);
+  color: var(--ink);
+}
+
+/* ── Tablets and phones: one column ── */
+@media (max-width: 900px) {
+  .discover__layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    align-items: start;
+    gap: var(--space-md);
+    padding-top: var(--space-md);
   }
 
-  .discover__deck {
-    transform: scale(0.92);
+  .discover__intro,
+  .discover__play {
+    width: 100%;
+  }
+
+  .discover__intro {
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .discover__title {
+    font-size: clamp(2.6rem, 10vw, 4rem);
+  }
+
+  .discover__progress {
+    align-items: center;
+  }
+
+  .discover__picks,
+  .discover__keys {
+    display: none;
+  }
+
+  .discover__note-slot {
+    height: 36px;
+  }
+}
+
+@media (min-width: 901px) {
+  /* Your picks are listed on the left already */
+  .deck-done__picks {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .discover {
+    padding: 12px 16px 20px;
+  }
+
+  .discover__brand {
+    display: none;
+  }
+
+  .discover__bar {
+    grid-template-columns: auto 1fr;
+  }
+
+  .discover__lede {
+    display: none;
+  }
+
+  .discover__stage {
+    width: min(340px, 100%);
+    height: clamp(320px, calc(100dvh - 420px), 430px);
+  }
+
+  .deck-done {
+    min-height: clamp(320px, calc(100dvh - 420px), 430px);
+    gap: 10px;
+    padding: 26px 18px 22px;
+  }
+
+  .deck-done__title {
+    font-size: 2.2rem;
+  }
+
+  .hcard__sticker {
+    width: 92px;
+    height: 92px;
+    font-size: 3rem;
+  }
+
+  .discover__controls {
+    gap: 18px;
+    margin-top: 46px;
+  }
+
+  .deck-btn {
+    width: 58px;
+    height: 58px;
+  }
+
+  .deck-btn--undo {
+    width: 42px;
+    height: 42px;
+  }
+
+  .deck-btn--like {
+    width: 66px;
+    height: 66px;
+  }
+}
+
+/* Short phones: trim the header so the buttons stay on screen */
+@media (max-width: 600px) and (max-height: 740px) {
+  .discover__kicker {
+    display: none;
+  }
+
+  .discover__title {
+    font-size: 2.3rem;
+  }
+
+  .discover__note-slot {
+    height: 28px;
+  }
+
+  .discover__stage {
+    height: clamp(260px, calc(100dvh - 350px), 330px);
+  }
+
+  .hcard__sticker {
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+    font-size: 2.5rem;
+  }
+
+  .hcard__desc {
+    font-size: 0.9rem;
+  }
+
+  .discover__controls {
+    margin-top: 40px;
+  }
+}
+
+/* Very short phones (iPhone SE 1st gen): the meter alone shows progress */
+@media (max-width: 600px) and (max-height: 620px) {
+  .discover__layout {
+    gap: 10px;
+    padding-top: 6px;
   }
 
   .discover__title {
     font-size: 2rem;
   }
 
-  .discover__back {
-    top: var(--space-md);
-    left: var(--space-md);
+  .discover__count {
+    display: none;
+  }
+
+  .hcard__sticker {
+    top: 62%;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    font-size: 2.1rem;
+  }
+
+  .discover__controls {
+    margin-top: 36px;
   }
 }
 
-@media (min-width: 641px) and (max-width: 900px) {
-  .discover__deck {
-    transform: scale(1.05);
+/* No hover on touch screens, so no keyboard hints either */
+@media (hover: none) {
+  .discover__keys {
+    display: none;
   }
 }
