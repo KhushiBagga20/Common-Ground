@@ -8,8 +8,6 @@ export const posts = [
     body: "Like I'll see an amazing moment happening and I just freeze. By the time I convince myself to lift the camera, it's gone. Does this ever go away?",
     interests: ['photography'],
     createdAt: '2026-08-04T14:22:00Z',
-    replyCount: 18,
-    likeCount: 18,
     tags: ['beginner', 'advice'],
   },
   {
@@ -21,8 +19,6 @@ export const posts = [
     body: "I can do G, C, D, Em pretty smoothly now. What songs should I learn next that won't make me cry?",
     interests: ['guitar'],
     createdAt: '2026-08-03T19:45:00Z',
-    replyCount: 24,
-    likeCount: 24,
     tags: ['beginner', 'songs'],
   },
   {
@@ -34,8 +30,6 @@ export const posts = [
     body: "Day 1 looked like a potato. Day 30 looks like a slightly more refined potato. But seriously, the improvement is real. Posting my favorites here.",
     interests: ['drawing'],
     createdAt: '2026-08-05T10:30:00Z',
-    replyCount: 31,
-    likeCount: 31,
     tags: ['progress', 'faces', 'challenge'],
   },
   {
@@ -47,8 +41,6 @@ export const posts = [
     body: "For me it was a decent chef's knife. I was using this tiny dull paring knife for EVERYTHING. Game changer.",
     interests: ['cooking'],
     createdAt: '2026-08-04T22:10:00Z',
-    replyCount: 42,
-    likeCount: 42,
     tags: ['tools', 'kitchen'],
   },
   {
@@ -60,8 +52,6 @@ export const posts = [
     body: "Think Lost in Translation, Paterson, Aftersun. Films that are technically plotless but emotionally devastating. Drop your picks.",
     interests: ['film'],
     createdAt: '2026-08-02T16:55:00Z',
-    replyCount: 27,
-    likeCount: 27,
     tags: ['recommendations', 'slow-cinema'],
   },
   {
@@ -73,8 +63,6 @@ export const posts = [
     body: "The jump from run 2 to run 3 intervals is brutal. My lungs feel like they're filing a complaint. Please tell me this gets better.",
     interests: ['running'],
     createdAt: '2026-08-05T07:15:00Z',
-    replyCount: 36,
-    likeCount: 36,
     tags: ['motivation', 'beginner'],
   },
   {
@@ -86,8 +74,6 @@ export const posts = [
     body: "That crimpy overhang route at my gym has been mocking me since May. Today I topped it clean. Hands are destroyed but my soul is whole.",
     interests: ['bouldering'],
     createdAt: '2026-08-04T20:30:00Z',
-    replyCount: 15,
-    likeCount: 15,
     tags: ['send', 'milestone'],
   },
   {
@@ -99,8 +85,6 @@ export const posts = [
     body: "Want to go through \"Attention Is All You Need\" line by line next week. Planning to meet virtually Tuesday 8pm. Anyone interested?",
     interests: ['ai-ml'],
     createdAt: '2026-08-03T13:00:00Z',
-    replyCount: 12,
-    likeCount: 12,
     tags: ['study', 'papers', 'transformers'],
   },
   {
@@ -112,8 +96,6 @@ export const posts = [
     body: "Constraints breed creativity. Let's try 55-word stories this week. Any genre, any topic. Post yours in the replies.",
     interests: ['writing'],
     createdAt: '2026-08-05T11:20:00Z',
-    replyCount: 19,
-    likeCount: 41,
     tags: ['challenge', 'flash-fiction'],
   },
   {
@@ -125,8 +107,6 @@ export const posts = [
     body: "Hear me out — same opening every game, solid structure, opponents don't know what hit them below 800 elo. Is this what having a plan feels like?",
     interests: ['chess'],
     createdAt: '2026-08-04T15:45:00Z',
-    replyCount: 22,
-    likeCount: 47,
     tags: ['openings', 'beginner'],
   },
   {
@@ -138,8 +118,6 @@ export const posts = [
     body: "I water it, I give it light, I talk to it. But it's growing so slowly. Meanwhile my roommate's pothos is taking over the apartment.",
     interests: ['gardening'],
     createdAt: '2026-08-03T09:30:00Z',
-    replyCount: 14,
-    likeCount: 31,
     tags: ['monstera', 'growth'],
   },
   {
@@ -151,8 +129,6 @@ export const posts = [
     body: "The colors are unreal. Shot a whole roll walking around campus on a Sunday morning. The warm tones are everything I dreamed of.",
     interests: ['photography'],
     createdAt: '2026-08-02T18:20:00Z',
-    replyCount: 21,
-    likeCount: 45,
     tags: ['film', 'portra', 'first-roll'],
   },
   {
@@ -164,8 +140,6 @@ export const posts = [
     body: "Just finished it. I'm emotionally wrecked. If you haven't played it, go in completely blind. Trust me.",
     interests: ['gaming'],
     createdAt: '2026-08-01T23:15:00Z',
-    replyCount: 33,
-    likeCount: 69,
     tags: ['outer-wilds', 'recommendation'],
   },
   {
@@ -177,8 +151,6 @@ export const posts = [
     body: "I want to freestyle but every time I try at home I feel ridiculous. My body just locks up. Anyone else deal with this?",
     interests: ['dance'],
     createdAt: '2026-08-04T21:00:00Z',
-    replyCount: 16,
-    likeCount: 35,
     tags: ['beginner', 'confidence'],
   },
 ];

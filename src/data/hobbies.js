@@ -7,7 +7,6 @@ export const hobbies = [
     category: 'Creative',
     description: 'Capture moments, play with light, and see the world through a different lens.',
     longDescription: 'From street photography to portraits, film to digital — photography is about noticing what others walk past.',
-    memberCount: 284,
   },
   {
     id: 'guitar',
@@ -17,7 +16,6 @@ export const hobbies = [
     category: 'Music',
     description: 'Strum, pick, shred. Whether acoustic or electric, make some noise.',
     longDescription: 'Learn chords, jam with friends, write songs, or just play alone at 2am when you can\'t sleep.',
-    memberCount: 196,
   },
   {
     id: 'pottery',
@@ -27,7 +25,6 @@ export const hobbies = [
     category: 'Creative',
     description: 'Get your hands dirty. Shape clay into something beautiful (or weird).',
     longDescription: 'There\'s something meditative about centering clay on a wheel. Plus you end up with mugs.',
-    memberCount: 87,
   },
   {
     id: 'running',
@@ -37,7 +34,6 @@ export const hobbies = [
     category: 'Fitness',
     description: 'Just you, the road, and your thoughts. Or a podcast.',
     longDescription: 'From couch-to-5K beginners to marathon veterans. Running is the most accessible sport there is.',
-    memberCount: 342,
   },
   {
     id: 'film',
@@ -47,7 +43,6 @@ export const hobbies = [
     category: 'Creative',
     description: 'Watch critically, discuss passionately, maybe even make your own.',
     longDescription: 'Dive into cinema — from indie gems to blockbusters, foreign films to documentaries.',
-    memberCount: 215,
   },
   {
     id: 'ai-ml',
@@ -57,7 +52,6 @@ export const hobbies = [
     category: 'Tech',
     description: 'Build intelligent systems. Understand how machines learn.',
     longDescription: 'From neural networks to natural language processing. The future is being written in Python.',
-    memberCount: 178,
   },
   {
     id: 'drawing',
@@ -67,7 +61,6 @@ export const hobbies = [
     category: 'Creative',
     description: 'Pencil, pen, tablet — put what\'s in your head onto paper.',
     longDescription: 'Sketching, illustration, comics, figure drawing. The most fundamental visual art.',
-    memberCount: 231,
   },
   {
     id: 'writing',
@@ -77,7 +70,6 @@ export const hobbies = [
     category: 'Creative',
     description: 'Stories, poems, essays, journals. Words are your medium.',
     longDescription: 'Whether you\'re writing the next great novel or just journaling before bed.',
-    memberCount: 156,
   },
   {
     id: 'cooking',
@@ -87,7 +79,6 @@ export const hobbies = [
     category: 'Lifestyle',
     description: 'Feed yourself something better than instant ramen.',
     longDescription: 'Explore cuisines, master techniques, share recipes, and actually enjoy your meals.',
-    memberCount: 289,
   },
   {
     id: 'bouldering',
@@ -97,7 +88,6 @@ export const hobbies = [
     category: 'Fitness',
     description: 'Solve problems with your body. Climb walls. Fall on mats.',
     longDescription: 'Bouldering is puzzle-solving meets physical challenge. The community is incredibly welcoming.',
-    memberCount: 124,
   },
   {
     id: 'dance',
@@ -107,7 +97,6 @@ export const hobbies = [
     category: 'Performance',
     description: 'Move your body. Express yourself. Learn choreography or freestyle.',
     longDescription: 'Hip-hop, contemporary, salsa, breaking — find your style and your rhythm.',
-    memberCount: 167,
   },
   {
     id: 'chess',
@@ -117,7 +106,6 @@ export const hobbies = [
     category: 'Strategy',
     description: '64 squares, infinite possibilities. The original strategy game.',
     longDescription: 'Openings, endgames, tactics, blitz. Chess is having a renaissance and you should be part of it.',
-    memberCount: 203,
   },
   {
     id: 'gardening',
@@ -127,7 +115,6 @@ export const hobbies = [
     category: 'Lifestyle',
     description: 'Grow things. Watch them bloom. Feel unreasonably proud.',
     longDescription: 'Even a tiny balcony garden counts. Herbs, flowers, vegetables — nature doesn\'t need much space.',
-    memberCount: 94,
   },
   {
     id: 'gaming',
@@ -137,7 +124,6 @@ export const hobbies = [
     category: 'Entertainment',
     description: 'Play, compete, explore virtual worlds, tell interactive stories.',
     longDescription: 'From indie narrative games to competitive esports. Gaming is the broadest entertainment medium.',
-    memberCount: 412,
   },
   {
     id: 'fashion',
@@ -147,7 +133,6 @@ export const hobbies = [
     category: 'Creative',
     description: 'Express yourself through what you wear. Thrift, design, style.',
     longDescription: 'Streetwear, vintage, sustainable fashion, design. Clothing as creative expression.',
-    memberCount: 143,
   },
   {
     id: 'woodworking',
@@ -157,7 +142,6 @@ export const hobbies = [
     category: 'Making',
     description: 'Build real things with your hands. Shelves, boxes, furniture.',
     longDescription: 'There\'s nothing like the satisfaction of making something functional from raw wood.',
-    memberCount: 68,
   },
   {
     id: 'cycling',
@@ -167,7 +151,6 @@ export const hobbies = [
     category: 'Fitness',
     description: 'Pedal through cities, trails, or just your neighbourhood.',
     longDescription: 'Road cycling, mountain biking, bike commuting, bike touring. Two wheels, endless possibilities.',
-    memberCount: 176,
   },
   {
     id: 'astronomy',
@@ -177,7 +160,6 @@ export const hobbies = [
     category: 'Science',
     description: 'Look up. The universe is absurdly beautiful.',
     longDescription: 'Stargazing, astrophotography, learning about galaxies. Space is the ultimate frontier.',
-    memberCount: 92,
   },
   {
     id: 'calligraphy',
@@ -187,7 +169,6 @@ export const hobbies = [
     category: 'Creative',
     description: 'Beautiful writing as an art form. Ink, nibs, and patience.',
     longDescription: 'Modern calligraphy, traditional scripts, brush lettering. Slow down and make letters beautiful.',
-    memberCount: 54,
   },
   {
     id: 'skateboarding',
@@ -197,7 +178,6 @@ export const hobbies = [
     category: 'Sports',
     description: 'Four wheels, infinite tricks. Fall down, get back up.',
     longDescription: 'Skateboarding is a culture, not just a sport. Street, park, vert — find your terrain.',
-    memberCount: 118,
   },
 ];
 
