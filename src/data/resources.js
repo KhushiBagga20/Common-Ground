@@ -347,19 +347,6 @@ export const starterResources = [
     createdAt: '2026-11-01T10:00:00Z',
   },
   {
-    id: 'res-ml-2',
-    communityId: 'ml-study-group',
-    title: 'Introduction to Machine Learning with Python',
-    description: 'Beginner-friendly Python and scikit-learn textbook covering data prep, regression, classification, and evaluation.',
-    resourceType: 'pdf',
-    category: 'Python',
-    resourceUrl: 'https://www.nrigroupindia.com/e-book/Introduction%20to%20Machine%20Learning%20with%20Python%20(%20PDFDrive.com%20)-min.pdf',
-    thumbnailUrl: null,
-    contributorName: 'Curated Starter · Open ML Textbook',
-    isCurated: true,
-    createdAt: '2026-11-02T10:00:00Z',
-  },
-  {
     id: 'res-ml-3',
     communityId: 'ml-study-group',
     title: 'Machine Learning Tutorial Python (Beginners)',
@@ -549,19 +536,6 @@ export const starterResources = [
   },
 
   // ── 11. Creative Writing Circle ────────────────────────────
-  {
-    id: 'res-writing-1',
-    communityId: 'creative-writing-circle',
-    title: 'Creative Writing: A Beginner’s Manual',
-    description: 'Accessible university manual covering voice, fiction craft, poetry prompts, and turning rough ideas into drafts.',
-    resourceType: 'pdf',
-    category: 'Writing',
-    resourceUrl: 'https://buniadpurmahavidyalaya.ac.in/wp-content/uploads/2024/08/Creative-Writing-A-Beginners-Manual-by-Anjana-Neira-Dev-Anuradha-Marwah-Swati-Pal-z-lib.org-min.pdf',
-    thumbnailUrl: null,
-    contributorName: 'Curated Starter · Academic Press',
-    isCurated: true,
-    createdAt: '2026-11-01T10:00:00Z',
-  },
   {
     id: 'res-writing-2',
     communityId: 'creative-writing-circle',

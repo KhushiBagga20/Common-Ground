@@ -48,7 +48,7 @@ begin
 end;
 $$;
 
-drop trigger if exists community_members_default_role on public.community_members;
+drop trigger if exists community_members_default_member_role on public.community_members;
 create trigger community_members_default_member_role
   before insert on public.community_members
   for each row execute function public.enforce_default_member_role();
@@ -131,18 +131,25 @@ create trigger community_resources_contributor_name
   before insert on public.community_resources
   for each row execute function public.set_resource_contributor_name();
 
--- Prevent client updates from reassigning ownership, community, or curated flag
+-- Prevent client updates from reassigning ownership, community, or curated flag.
+-- Checks current_user, not the session's role setting: when an account is deleted,
+-- the database clears user_id as the table owner, and that must not be undone
+-- (the session role still reads 'authenticated' inside delete_my_account()).
 create or replace function public.guard_resource_immutable_fields()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if current_setting('role', true) in ('anon', 'authenticated') then
+  if current_user in ('anon', 'authenticated') then
     new.community_id := old.community_id;
     new.user_id := old.user_id;
     new.is_curated := old.is_curated;
     new.contributor_name := old.contributor_name;
+  end if;
+  -- The contributor deleted their account: keep the resource, drop their name
+  if old.user_id is not null and new.user_id is null then
+    new.contributor_name := 'Former member';
   end if;
   return new;
 end;
