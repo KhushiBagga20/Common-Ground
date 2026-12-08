@@ -11,16 +11,22 @@ import { users } from '../data/users';
 /* ============================================================
    APP DATA — the one door into content and user actions.
    With Supabase configured, the catalogue comes from the
-   database and actions are saved to your account. Without it
-   (demo mode), the bundled mock data is used and your joins,
-   likes, RSVPs and posts are kept in this browser.
+   database, actions are saved to your account, and new posts
+   and counts arrive live. Without it (demo mode), the bundled
+   sample data is used and your joins, likes, saves, RSVPs,
+   posts and replies are kept in this browser.
    ============================================================ */
 
 const AppDataContext = createContext(null);
 
 const LOCAL_STATE_KEY = 'cg-user-state';
 const LOCAL_POSTS_KEY = 'cg-local-posts';
+const LOCAL_REPLIES_KEY = 'cg-local-replies'; // { [postId]: reply[] }
 const INTERESTS_KEY = 'cg-interests';
+const MAX_LOCAL_MEDIA = 1_500_000; // characters of data URL (~1 MB image)
+
+// In demo mode your posts are written as this author
+const DEMO_ME = 'me';
 
 function readJSON(key, fallback) {
   try {
@@ -41,17 +47,24 @@ function writeJSON(key, value) {
 
 const demoAuthorName = (id) => users.find(u => u.id === id)?.name;
 
+/* Sample content with honest counts: nobody has joined, liked or RSVP'd yet,
+   and each community's post count is the sample posts it actually has */
+const postsPerCommunity = mockPosts.reduce((acc, p) => {
+  if (p.communityId) acc[p.communityId] = (acc[p.communityId] ?? 0) + 1;
+  return acc;
+}, {});
+
 const MOCK_CATALOG = {
   hobbies: mockHobbies,
-  communities: mockCommunities,
-  posts: mockPosts.map(p => ({ ...p, authorName: demoAuthorName(p.authorId) })),
-  events: mockEvents,
+  communities: mockCommunities.map(c => ({ ...c, memberCount: 0, postCount: postsPerCommunity[c.id] ?? 0 })),
+  posts: mockPosts.map(p => ({ ...p, authorName: demoAuthorName(p.authorId), likeCount: 0, replyCount: 0 })),
+  events: mockEvents.map(e => ({ ...e, interested: 0 })),
 };
 
 /* ── Supabase rows → the shapes the pages already use ── */
 const fromHobbyRow = r => ({
   id: r.id, name: r.name, emoji: r.emoji, color: r.color, category: r.category,
-  description: r.description, longDescription: r.long_description, memberCount: r.member_count,
+  description: r.description, longDescription: r.long_description,
 });
 const fromCommunityRow = r => ({
   id: r.id, hobbyId: r.hobby_id, name: r.name, description: r.description,
@@ -70,6 +83,12 @@ const fromEventRow = r => ({
   locationType: r.location_type, location: r.location, description: r.description,
   interested: r.interested_count, imageKey: r.image_key, image: eventImages[r.image_key] ?? null,
 });
+
+const fromReplyRow = r => ({
+  id: r.id, postId: r.post_id, authorId: r.author_id, body: r.body, createdAt: r.created_at,
+  authorName: r.author?.name ?? 'Someone', authorAvatar: r.author?.avatar_url ?? null,
+});
+const REPLY_COLUMNS = 'id, post_id, author_id, body, created_at, author:profiles(name, avatar_url)';
 
 async function fetchCatalog() {
   const [h, c, p, e] = await Promise.all([
@@ -97,17 +116,19 @@ const toSets = (s = {}) => ({
   liked: new Set(s.liked),
   interested: new Set(s.interested),
   going: new Set(s.going),
+  saved: new Set(s.saved),
 });
 
 const EMPTY_SETS = toSets();
 
-/* Demo mode: fold this browser's saved actions and posts into the mock counts */
-function initialDemoCatalog(sets, localPosts) {
+/* Demo mode: fold this browser's saved actions, posts and replies into the sample counts */
+function initialDemoCatalog(sets, localPosts, localReplies) {
   let { communities, posts, events } = MOCK_CATALOG;
   sets.joined.forEach(id => { communities = adjustCount(communities, id, 'memberCount', 1); });
   localPosts.forEach(p => { if (p.communityId) communities = adjustCount(communities, p.communityId, 'postCount', 1); });
   posts = [...localPosts, ...posts];
   sets.liked.forEach(id => { posts = adjustCount(posts, id, 'likeCount', 1); });
+  Object.entries(localReplies).forEach(([postId, list]) => { posts = adjustCount(posts, postId, 'replyCount', list.length); });
   sets.interested.forEach(id => { events = adjustCount(events, id, 'interested', 1); });
   return { ...MOCK_CATALOG, communities, posts, events };
 }
@@ -130,7 +151,7 @@ export function AppDataProvider({ children }) {
   const [userState, setUserState] = useState(() =>
     configured ? EMPTY_SETS : toSets(readJSON(LOCAL_STATE_KEY, {})));
   const [catalog, setCatalog] = useState(() =>
-    configured ? MOCK_CATALOG : initialDemoCatalog(userState, readJSON(LOCAL_POSTS_KEY, [])));
+    configured ? MOCK_CATALOG : initialDemoCatalog(userState, readJSON(LOCAL_POSTS_KEY, []), readJSON(LOCAL_REPLIES_KEY, {})));
   const [interests, setInterests] = useState(() => readJSON(INTERESTS_KEY, []));
   const [profileName, setProfileName] = useState(null);
 
@@ -162,7 +183,35 @@ export function AppDataProvider({ children }) {
     return () => { cancelled = true; };
   }, [configured]);
 
-  /* ── Load the signed-in user's memberships, likes, RSVPs and interests ── */
+  /* ── Live updates: new posts appear and counts stay current for everyone ── */
+  useEffect(() => {
+    if (!configured) return;
+    const channel = supabase
+      .channel('catalog')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, ({ new: row }) => {
+        setCatalog(c => (c.posts.some(p => p.id === row.id) ? c : { ...c, posts: [fromPostRow(row), ...c.posts] }));
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts' }, ({ new: row }) => {
+        setCatalog(c => ({ ...c, posts: c.posts.map(p => (p.id === row.id ? { ...p, likeCount: row.like_count, replyCount: row.reply_count } : p)) }));
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'posts' }, ({ old }) => {
+        setCatalog(c => ({ ...c, posts: c.posts.filter(p => p.id !== old.id) }));
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'communities' }, ({ new: row }) => {
+        setCatalog(c => ({
+          ...c,
+          communities: c.communities.map(x => (x.id === row.id ? { ...x, memberCount: row.member_count, postCount: row.post_count } : x)),
+        }));
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_replies' }, ({ new: row }) => {
+        // Open threads listen for this and reload their replies
+        window.dispatchEvent(new CustomEvent('cg-reply', { detail: { postId: row.post_id } }));
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [configured]);
+
+  /* ── Load the signed-in user's memberships, likes, saves, RSVPs and interests ── */
   useEffect(() => {
     if (!configured) return;
     if (!userId) {
@@ -172,14 +221,15 @@ export function AppDataProvider({ children }) {
     }
     let cancelled = false;
     (async () => {
-      const [m, l, r, p] = await Promise.all([
+      const [m, l, r, p, sv] = await Promise.all([
         supabase.from('community_members').select('community_id').eq('user_id', userId),
         supabase.from('post_likes').select('post_id').eq('user_id', userId),
         supabase.from('event_rsvps').select('event_id, status').eq('user_id', userId),
         supabase.from('profiles').select('name, interests').eq('id', userId).maybeSingle(),
+        supabase.from('saved_posts').select('post_id').eq('user_id', userId),
       ]);
       if (cancelled) return;
-      const error = m.error || l.error || r.error || p.error;
+      const error = m.error || l.error || r.error || p.error || sv.error;
       if (error) {
         toast({ title: "Couldn't load your activity", body: error.message, tone: 'red' });
         return;
@@ -189,6 +239,7 @@ export function AppDataProvider({ children }) {
         liked: l.data.map(row => row.post_id),
         interested: r.data.filter(row => row.status === 'interested').map(row => row.event_id),
         going: r.data.filter(row => row.status === 'going').map(row => row.event_id),
+        saved: sv.data.map(row => row.post_id),
       }));
       setProfileName(p.data?.name ?? null);
 
@@ -212,6 +263,7 @@ export function AppDataProvider({ children }) {
       liked: [...userState.liked],
       interested: [...userState.interested],
       going: [...userState.going],
+      saved: [...userState.saved],
     });
   }, [configured, userState]);
 
@@ -293,6 +345,67 @@ export function AppDataProvider({ children }) {
     return on;
   }, [requireAccount, flip, rowWriter]);
 
+  const toggleSave = useCallback(async (postId) => {
+    if (!requireAccount('Sign in to save posts.')) return null;
+    const on = await flip('saved', postId, rowWriter('saved_posts', { post_id: postId }));
+    if (on) toast({ title: 'Saved for later 🔖', body: 'Find it under Profile → Saved.', tone: 'blue' });
+    return on;
+  }, [requireAccount, flip, rowWriter]);
+
+  /* Set a post's reply count to what the database says, so live updates can't double it */
+  const syncReplyCount = useCallback(async (postId) => {
+    const { data } = await supabase.from('posts').select('reply_count').eq('id', postId).maybeSingle();
+    if (data) setCatalog(c => ({ ...c, posts: c.posts.map(p => (p.id === postId ? { ...p, replyCount: data.reply_count } : p)) }));
+  }, []);
+
+  /** Replies on a post, oldest first */
+  const fetchReplies = useCallback(async (postId) => {
+    if (!configured) return readJSON(LOCAL_REPLIES_KEY, {})[postId] ?? [];
+    const { data, error } = await supabase.from('post_replies').select(REPLY_COLUMNS).eq('post_id', postId).order('created_at');
+    if (error) {
+      toast({ title: "Couldn't load replies", body: error.message, tone: 'red' });
+      return [];
+    }
+    return data.map(fromReplyRow);
+  }, [configured]);
+
+  /** Reply to a post. Returns the reply, or null if it wasn't posted. */
+  const addReply = useCallback(async (postId, body, authorName) => {
+    if (!requireAccount('Sign in to reply.')) return null;
+    if (!configured) {
+      const reply = { id: `local-${Date.now()}`, postId, authorId: DEMO_ME, authorName, body, createdAt: new Date().toISOString() };
+      const all = readJSON(LOCAL_REPLIES_KEY, {});
+      writeJSON(LOCAL_REPLIES_KEY, { ...all, [postId]: [...(all[postId] ?? []), reply] });
+      setCatalog(c => ({ ...c, posts: adjustCount(c.posts, postId, 'replyCount', 1) }));
+      return reply;
+    }
+    const { data, error } = await supabase.from('post_replies')
+      .insert({ post_id: postId, author_id: userId, body }).select(REPLY_COLUMNS).single();
+    if (error) {
+      toast({ title: "Couldn't post your reply", body: error.message, tone: 'red' });
+      return null;
+    }
+    syncReplyCount(postId);
+    return fromReplyRow(data);
+  }, [requireAccount, configured, userId, syncReplyCount]);
+
+  /** Delete one of your replies. Returns true when it's gone. */
+  const deleteReply = useCallback(async (reply) => {
+    if (!configured) {
+      const all = readJSON(LOCAL_REPLIES_KEY, {});
+      writeJSON(LOCAL_REPLIES_KEY, { ...all, [reply.postId]: (all[reply.postId] ?? []).filter(r => r.id !== reply.id) });
+      setCatalog(c => ({ ...c, posts: adjustCount(c.posts, reply.postId, 'replyCount', -1) }));
+      return true;
+    }
+    const { error } = await supabase.from('post_replies').delete().eq('id', reply.id);
+    if (error) {
+      toast({ title: "Couldn't delete your reply", body: error.message, tone: 'red' });
+      return false;
+    }
+    syncReplyCount(reply.postId);
+    return true;
+  }, [configured, syncReplyCount]);
+
   /** Hobbies picked on Discover. Never prompts — signed-out picks sync on sign-in. */
   const saveInterests = useCallback(async (ids) => {
     setInterests(ids);
@@ -317,13 +430,14 @@ export function AppDataProvider({ children }) {
         id: `local-${Date.now()}`,
         type: input.type,
         communityId: input.communityId,
-        authorId: 'me',
+        authorId: DEMO_ME,
         authorName: input.authorName,
         title: input.title,
         body: input.body,
         interests: input.interests,
         tags: input.tags,
-        attachments: rest, // media data URLs are too big to keep twice in this browser's storage
+        // Keep a photo only if it's small enough not to fill this browser's storage
+        attachments: media?.dataUrl?.length > MAX_LOCAL_MEDIA ? rest : input.attachments ?? {},
         createdAt: new Date().toISOString(),
         replyCount: 0,
         likeCount: 0,
@@ -353,7 +467,8 @@ export function AppDataProvider({ children }) {
 
     setCatalog(c => ({
       ...c,
-      posts: [post, ...c.posts],
+      // The live update may already have added it
+      posts: [post, ...c.posts.filter(p => p.id !== post.id)],
       communities: post.communityId ? adjustCount(c.communities, post.communityId, 'postCount', 1) : c.communities,
     }));
     return post;
@@ -381,8 +496,15 @@ export function AppDataProvider({ children }) {
 
   const value = useMemo(() => {
     const { hobbies, communities, posts, events } = catalog;
+    const me = configured ? userId : DEMO_ME;
     return {
       mode: configured ? 'supabase' : 'demo',
+      /** Your author id: the signed-in user's id, 'me' in demo mode, null when signed out */
+      me,
+      myPosts: me ? posts.filter(p => p.authorId === me) : [],
+      joinedCommunities: communities.filter(c => userState.joined.has(c.id)),
+      goingEvents: events.filter(e => userState.going.has(e.id)),
+      interestedEvents: events.filter(e => userState.interested.has(e.id)),
       hobbies,
       communities,
       posts,
@@ -398,6 +520,8 @@ export function AppDataProvider({ children }) {
       isLiked: id => userState.liked.has(id),
       isInterested: id => userState.interested.has(id),
       isGoing: id => userState.going.has(id),
+      isSaved: id => userState.saved.has(id),
+      savedPosts: posts.filter(p => userState.saved.has(p.id)),
       interestedEventIds: userState.interested,
       toggleJoin,
       toggleLike,
@@ -406,8 +530,14 @@ export function AppDataProvider({ children }) {
       saveInterests,
       createPost,
       deletePost,
+      toggleSave,
+      fetchReplies,
+      addReply,
+      deleteReply,
+      requireAccount,
     };
-  }, [catalog, configured, interests, userState, toggleJoin, toggleLike, toggleInterested, markGoing, saveInterests, createPost, deletePost]);
+  }, [catalog, configured, userId, interests, userState, toggleJoin, toggleLike, toggleInterested, markGoing,
+    saveInterests, createPost, deletePost, toggleSave, fetchReplies, addReply, deleteReply, requireAccount]);
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }

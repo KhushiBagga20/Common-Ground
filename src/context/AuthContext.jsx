@@ -1,16 +1,29 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { authMessage, readAuthErrorFromUrl } from '../lib/authErrors';
+import { toast } from '../lib/toast';
 
 const AuthContext = createContext(null);
+
+// Where email links bring you back to
+const linkBack = (path = window.location.pathname) => window.location.origin + path;
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
-  // Sign-in dialog: opened from the profile page, or when a write needs an account
+  // Log-in dialog: opened when something needs an account
   const [prompt, setPrompt] = useState({ open: false, reason: '' });
 
   useEffect(() => {
     if (!supabase) return;
+
+    // An email link that didn't work (expired, already used) says why in the URL
+    const linkError = readAuthErrorFromUrl();
+    if (linkError) {
+      toast({ title: 'That link didn’t work', body: authMessage(linkError), tone: 'red' });
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
@@ -22,12 +35,50 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe();
   }, []);
 
+  /**
+   * Create an account. details: name, age, interests, workshop and event preferences…
+   * The database copies them into the profile (public) and member_details (private).
+   * Returns 'signed-in', or 'confirm-email' when Supabase wants the address confirmed first.
+   */
+  const signUp = useCallback(async ({ email, password, details }) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: details, emailRedirectTo: linkBack('/ground') },
+    });
+    if (error) throw error;
+    // With confirmation on, an address that's already registered comes back with no identities
+    if (data.user && data.user.identities?.length === 0) {
+      throw Object.assign(new Error('User already registered'), { code: 'user_already_exists' });
+    }
+    return data.session ? 'signed-in' : 'confirm-email';
+  }, []);
+
+  const logIn = useCallback(async (email, password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+  }, []);
+
+  /** Email a one-tap sign-in link. Only for existing accounts: new people use the sign-up page. */
   const sendMagicLink = useCallback(async (email) => {
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      // Come back to the page you signed in from
-      options: { emailRedirectTo: window.location.origin + window.location.pathname },
+      options: { shouldCreateUser: false, emailRedirectTo: linkBack() },
     });
+    if (error) throw error;
+  }, []);
+
+  const resendConfirmation = useCallback(async (email) => {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: linkBack('/ground') },
+    });
+    if (error) throw error;
+  }, []);
+
+  const updatePassword = useCallback(async (password) => {
+    const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
   }, []);
 
@@ -43,12 +94,17 @@ export function AuthProvider({ children }) {
     configured: isSupabaseConfigured,
     user: session?.user ?? null,
     loading,
+    signUp,
+    logIn,
     sendMagicLink,
+    resendConfirmation,
+    updatePassword,
     signOut,
     signInPrompt: prompt,
     openSignIn,
     closeSignIn,
-  }), [session, loading, sendMagicLink, signOut, prompt, openSignIn, closeSignIn]);
+  }), [session, loading, signUp, logIn, sendMagicLink, resendConfirmation, updatePassword, signOut,
+    prompt, openSignIn, closeSignIn]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
