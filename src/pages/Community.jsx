@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users, MessageCircle, ArrowLeft,
-  Plus, Sparkles, Info,
+  Plus, Sparkles, Info, BookOpen,
 } from 'lucide-react';
 import PageCanvas from '../components/layout/PageCanvas';
 import Button from '../components/common/Button';
@@ -19,6 +19,7 @@ import { isDarkColor } from '../lib/motion';
 import { useAppData } from '../context/AppDataContext';
 import { useSocial } from '../context/SocialContext';
 import PersonRow from '../components/people/PersonRow';
+import ResourcesSection from '../components/community/ResourcesSection';
 import { staggerContainer, staggerItem } from '../animations/variants';
 import './Community.css';
 
@@ -102,7 +103,31 @@ const HERO_PATTERNS = ['dots', 'stripes', 'grid', 'rings'];
 export default function Community() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { getCommunity, getHobby, postsForCommunity, isJoined, toggleJoin } = useAppData();
+
+  const initialTab = searchParams.get('tab') === 'resources' ? 'resources' : 'feed';
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [resourceCount, setResourceCount] = useState(null);
+
+  useEffect(() => {
+    setActiveTab(searchParams.get('tab') === 'resources' ? 'resources' : 'feed');
+  }, [searchParams]);
+
+  useEffect(() => {
+    setResourceCount(null);
+  }, [id]);
+
+  const switchTab = (nextTab) => {
+    setActiveTab(nextTab);
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextTab === 'resources') {
+      nextParams.set('tab', 'resources');
+    } else {
+      nextParams.delete('tab');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const community      = getCommunity(id);
   const communityPosts = community ? postsForCommunity(id) : [];
@@ -306,51 +331,90 @@ export default function Community() {
         {/* ── Two-column grid ───────────────────────────────────── */}
         <div className="comm__grid">
 
-          {/* ── LEFT: Feed ─────────────────────────────────────── */}
+          {/* ── LEFT: Feed & Resources ─────────────────────────── */}
           <motion.div className="comm__main" variants={staggerItem}>
-            {/* Section header */}
-            <div className="comm__feed-header">
-              <h2 className="comm__feed-title section-title">
-                <Sparkles size={18} strokeWidth={2} />
-                What's happening here
-              </h2>
-            </div>
-
-            {/* Create post CTA */}
-            <motion.div className="comm__create-cta sticker">
-              <div className="comm__create-cta-text">
-                <span className="comm__create-cta-label">Have something to share?</span>
-                <span className="comm__create-cta-sub text-muted">Start a discussion, ask a question, or share a project.</span>
-              </div>
-              <motion.button
-                className="comm__create-btn"
-                onClick={() => navigate('/create')}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+            {/* Tab switcher */}
+            <div className="comm__tabs" role="tablist" aria-label="Community sections">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'feed'}
+                className={`comm__tab ${activeTab === 'feed' ? 'comm__tab--active' : ''}`}
+                onClick={() => switchTab('feed')}
               >
-                <Plus size={15} strokeWidth={2.5} />
-                Create a Post
-              </motion.button>
-            </motion.div>
-
-            {/* Posts */}
-            <div className="comm__posts">
-              {communityPosts.map((post, i) => (
-                <PostCard key={post.id} post={post} index={i} />
-              ))}
-
-              {/* Empty state */}
-              {communityPosts.length === 0 && (
-                <div className="comm__posts-empty">
-                  <Smiley size={40} mood="wink" />
-                  <p className="text-muted">Be the first to start a discussion!</p>
-                  <Button variant="secondary" size="sm" onClick={() => navigate('/create')}>
-                    Create Post
-                  </Button>
-                </div>
-              )}
+                <Sparkles size={15} strokeWidth={2.2} />
+                <span>Feed</span>
+                <span className="comm__tab-count">{communityPosts.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'resources'}
+                className={`comm__tab ${activeTab === 'resources' ? 'comm__tab--active' : ''}`}
+                onClick={() => switchTab('resources')}
+              >
+                <BookOpen size={15} strokeWidth={2.2} />
+                <span>Resources</span>
+                {resourceCount !== null && (
+                  <span className="comm__tab-count">{resourceCount}</span>
+                )}
+              </button>
             </div>
+
+            {activeTab === 'resources' ? (
+              <ResourcesSection
+                community={community}
+                isJoined={joined}
+                onJoinCommunity={handleJoin}
+                onCountChange={setResourceCount}
+              />
+            ) : (
+              <>
+                {/* Section header */}
+                <div className="comm__feed-header">
+                  <h2 className="comm__feed-title section-title">
+                    <Sparkles size={18} strokeWidth={2} />
+                    What's happening here
+                  </h2>
+                </div>
+
+                {/* Create post CTA */}
+                <motion.div className="comm__create-cta sticker">
+                  <div className="comm__create-cta-text">
+                    <span className="comm__create-cta-label">Have something to share?</span>
+                    <span className="comm__create-cta-sub text-muted">Start a discussion, ask a question, or share a project.</span>
+                  </div>
+                  <motion.button
+                    className="comm__create-btn"
+                    onClick={() => navigate('/create')}
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+                  >
+                    <Plus size={15} strokeWidth={2.5} />
+                    Create a Post
+                  </motion.button>
+                </motion.div>
+
+                {/* Posts */}
+                <div className="comm__posts">
+                  {communityPosts.map((post, i) => (
+                    <PostCard key={post.id} post={post} index={i} />
+                  ))}
+
+                  {/* Empty state */}
+                  {communityPosts.length === 0 && (
+                    <div className="comm__posts-empty">
+                      <Smiley size={40} mood="wink" />
+                      <p className="text-muted">Be the first to start a discussion!</p>
+                      <Button variant="secondary" size="sm" onClick={() => navigate('/create')}>
+                        Create Post
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </motion.div>
 
           {/* ── RIGHT: Sidebar ─────────────────────────────────── */}
