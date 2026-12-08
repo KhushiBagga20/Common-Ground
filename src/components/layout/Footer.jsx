@@ -160,24 +160,12 @@ export default function Footer() {
               <span>CommonGround</span>
             </div>
 
-            {/* Product Nav Links */}
-            <div className="cg-footer__links">
+            {/* Places a visitor can look around before signing up */}
+            <nav className="cg-footer__links" aria-label="Footer">
               <Link to="/ground" className="cg-footer__link">Ground</Link>
               <Link to="/events" className="cg-footer__link">Events</Link>
               <Link to="/discover" className="cg-footer__link">Hobbies</Link>
-              <Link to="/profile" className="cg-footer__link">Profile</Link>
-            </div>
-
-            {/* External Links */}
-            <div className="cg-footer__links">
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="cg-footer__link">
-                Instagram
-              </a>
-              <a href="https://github.com" target="_blank" rel="noreferrer" className="cg-footer__link">
-                GitHub
-              </a>
-              <Link to="/ground" className="cg-footer__link">Contact</Link>
-            </div>
+            </nav>
           </div>
 
           {/* Copyright Row */}
