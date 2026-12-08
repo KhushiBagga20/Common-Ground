@@ -52,6 +52,7 @@ export default function App() {
                   <Route path="/create" element={<CreatePost />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/profile/my-events" element={<MyHostedEvents />} />
+                  <Route path="/people/:id" element={<Person />} />
                   <Route path="/signup" element={<SignUp />} />
                   <Route path="/login" element={<LogIn />} />
                   <Route path="*" element={<NotFound />} />

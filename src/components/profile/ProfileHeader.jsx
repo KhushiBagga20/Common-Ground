@@ -84,7 +84,23 @@ function TinyDaisy({ size = 18, style = {} }) {
 
 const DEFAULT_COVER = { type: 'gradient', value: 'linear-gradient(135deg, #FFBDDA 0%, #FFE8A3 100%)' };
 
-export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings }) {
+/* A website as typed ("me.dev", "https://me.dev") as a link, or null if it isn't one */
+function websiteHref(website) {
+  const trimmed = website?.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The top of a profile: cover, picture, name, bio and details.
+ * Yours is editable. readOnly shows someone else's, with `actions` (e.g. Follow) where Edit would be.
+ */
+export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings, readOnly = false, actions = null }) {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({

@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bookmark, Calendar, Lock, LogIn, LogOut, PenLine, Plus, UserPlus } from 'lucide-react';
+import { Bookmark, Calendar, Lock, LogIn, LogOut, PenLine, Plus, RotateCcw, UserPlus } from 'lucide-react';
 import Lenis from 'lenis';
 
 // Layout & Common Components
@@ -29,6 +29,8 @@ import DeleteAccount from '../components/profile/DeleteAccount';
 import { useAppData } from '../context/AppDataContext';
 import { useAuth } from '../context/AuthContext';
 import { useProfile } from '../hooks/useProfile';
+import { authMessage } from '../lib/authErrors';
+import { toast } from '../lib/toast';
 import { getMyEvents, useAllEvents } from '../services/eventService';
 
 // Animation Variants
@@ -40,7 +42,7 @@ import './Profile.css';
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { profile, updateProfile, uploadImage, loading } = useProfile();
+  const { profile, updateProfile, uploadImage, loading, loadError, retry } = useProfile();
   const { interests, getHobby, joinedCommunities, goingEvents, interestedEvents, myPosts, savedPosts, me } = useAppData();
   const { configured, user, openSignIn, signOut } = useAuth();
   const { available: socialOn, following } = useSocial();
