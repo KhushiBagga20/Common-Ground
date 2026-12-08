@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, Link as LinkIcon, Calendar, Edit3, Settings, Camera, Image, X } from 'lucide-react';
+import { MapPin, Link as LinkIcon, Calendar, Edit3, Settings, Camera, Image, X, ShieldCheck } from 'lucide-react';
 import Sunflower from '../common/Sunflower';
 import Button from '../common/Button';
 
@@ -83,7 +84,8 @@ function TinyDaisy({ size = 18, style = {} }) {
 
 const DEFAULT_COVER = { type: 'gradient', value: 'linear-gradient(135deg, #FFBDDA 0%, #FFE8A3 100%)' };
 
-export default function ProfileHeader({ data, onUpdate, onUpload }) {
+export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings }) {
+  const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: data.name,
@@ -106,6 +108,9 @@ export default function ProfileHeader({ data, onUpdate, onUpload }) {
   const coverBtnRef = useRef(null);
   const pickerRef = useRef(null);
 
+  const [showMenu, setShowMenu] = useState(false);
+  const menuWrapRef = useRef(null);
+
   /* ── Close picker on outside click ──────────────────────────── */
   const handleOutsideClick = useCallback((e) => {
     if (
@@ -122,6 +127,24 @@ export default function ProfileHeader({ data, onUpdate, onUpload }) {
     }
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [showCoverPicker, handleOutsideClick]);
+
+  useEffect(() => {
+    if (!showMenu) return;
+    const onDown = (e) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target)) {
+        setShowMenu(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowMenu(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [showMenu]);
 
   /* ── Handlers ────────────────────────────────────────────────── */
   const handlePfpClick = () => pfpInputRef.current?.click();
@@ -371,14 +394,80 @@ export default function ProfileHeader({ data, onUpdate, onUpload }) {
               >
                 Edit Profile
               </Button>
-              <motion.button
-                className="profile-header__settings-btn"
-                whileHover={{ rotate: 90 }}
-                transition={{ duration: 0.3 }}
-                aria-label="Settings"
-              >
-                <Settings size={18} />
-              </motion.button>
+              <div className="profile-menu-wrap" ref={menuWrapRef}>
+                <motion.button
+                  type="button"
+                  className="profile-header__settings-btn"
+                  onClick={() => setShowMenu((p) => !p)}
+                  whileHover={{ rotate: 90 }}
+                  transition={{ duration: 0.3 }}
+                  aria-label="Profile menu and settings"
+                  aria-expanded={showMenu}
+                  aria-haspopup="menu"
+                >
+                  <Settings size={18} />
+                </motion.button>
+
+                <AnimatePresence>
+                  {showMenu && (
+                    <motion.div
+                      className="profile-menu"
+                      role="menu"
+                      aria-label="Profile options"
+                      initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="profile-menu__item"
+                        onClick={() => { setShowMenu(false); setIsEditing(true); }}
+                      >
+                        <Edit3 size={15} />
+                        <span>Edit Profile</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="profile-menu__item"
+                        onClick={() => { setShowMenu(false); navigate('/profile/my-events'); }}
+                      >
+                        <Calendar size={15} />
+                        <span>My Hosted Events</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="profile-menu__item"
+                        onClick={() => { setShowMenu(false); onOpenSettings?.(); }}
+                      >
+                        <Settings size={15} />
+                        <span>Account Settings</span>
+                      </button>
+
+                      {import.meta.env.DEV && (
+                        <>
+                          <div className="profile-menu__divider" role="separator" />
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="profile-menu__item profile-menu__item--admin"
+                            onClick={() => { setShowMenu(false); navigate('/admin/login'); }}
+                          >
+                            <ShieldCheck size={15} />
+                            <span>Admin Portal</span>
+                            <span className="profile-menu__dev-tag mono-label">DEV</span>
+                          </button>
+                        </>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </>
           )}
         </div>

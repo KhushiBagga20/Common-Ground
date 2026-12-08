@@ -14,6 +14,10 @@ import Landing from './pages/Landing';
 import Ground from './pages/Ground';
 import Explore from './pages/Explore';
 import Events from './pages/Events';
+import CreateEvent from './pages/CreateEvent';
+import AdminLogin from './pages/AdminLogin';
+import AdminEvents from './pages/AdminEvents';
+import MyHostedEvents from './pages/MyHostedEvents';
 import Community from './pages/Community';
 import CreatePost from './pages/CreatePost';
 import Profile from './pages/Profile';
@@ -41,9 +45,13 @@ export default function App() {
                   <Route path="/ground" element={<Ground />} />
                   <Route path="/explore" element={<Explore />} />
                   <Route path="/events" element={<Events />} />
+                  <Route path="/events/create" element={<CreateEvent />} />
+                  <Route path="/admin/login" element={<AdminLogin />} />
+                  <Route path="/admin/events" element={<AdminEvents />} />
                   <Route path="/community/:id" element={<Community />} />
                   <Route path="/create" element={<CreatePost />} />
                   <Route path="/profile" element={<Profile />} />
+                  <Route path="/profile/my-events" element={<MyHostedEvents />} />
                   <Route path="/signup" element={<SignUp />} />
                   <Route path="/login" element={<LogIn />} />
                   <Route path="*" element={<NotFound />} />

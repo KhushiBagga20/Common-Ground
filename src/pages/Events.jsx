@@ -1,8 +1,8 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Plus, Heart, Calendar, Clock, MapPin, Wifi, ChevronDown, X, Users, CheckCircle } from 'lucide-react';
+import { Search, Plus, Heart, Calendar, Clock, MapPin, Wifi, ChevronDown, X, Users, CheckCircle, ExternalLink, Sparkles } from 'lucide-react';
 import PageCanvas from '../components/layout/PageCanvas';
 import PageHeader from '../components/common/PageHeader';
 import KineticCheckerboard from '../components/common/KineticCheckerboard';
@@ -11,7 +11,15 @@ import Ticker from '../components/common/Ticker';
 import LiveTicker from '../components/common/LiveTicker';
 import StickerStack from '../components/common/StickerStack';
 import { celebrate } from '../lib/celebrate';
+import { toast } from '../lib/toast';
 import { useAppData } from '../context/AppDataContext';
+import {
+  getEvents as getApprovedEvents,
+  useAllEvents,
+  useHostedRsvps,
+  toggleHostedInterest,
+  markHostedGoing,
+} from '../services/eventService';
 import { staggerContainer, staggerItem } from '../animations/variants';
 import { categories } from '../data/events';
 import './Events.css';
@@ -134,15 +142,51 @@ function EventDetailModal({ event, isInterested, onToggleInterest, isJoined, onJ
             ) : (
               <span className="ed-meta-item"><MapPin size={14} />{event.location}</span>
             )}
+            {event.maxParticipants && (
+              <span className="ed-meta-item"><Users size={14} />Max {event.maxParticipants} spots</span>
+            )}
           </div>
           <p className="ed-tagline">&ldquo;{event.description}&rdquo;</p>
           <div className="ed-section">
             <h3 className="ed-section-title">About this event</h3>
-            <p className="ed-about">{EVENT_DESCRIPTIONS[event.id] ?? event.description}</p>
+            <p className="ed-about">{event.fullDescription ?? EVENT_DESCRIPTIONS[event.id] ?? event.description}</p>
           </div>
+          {(event.communityName || (event.locationType === 'online' && event.meetingLink) || event.registrationLink) && (
+            <div className="ed-extras">
+              {event.communityName && (
+                <span className="ed-extra-pill">
+                  <Sparkles size={12} />
+                  {event.communityName}
+                </span>
+              )}
+              {event.locationType === 'online' && event.meetingLink && (
+                <a
+                  href={event.meetingLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ed-ext-link"
+                >
+                  <Wifi size={12} />
+                  Join meeting link
+                  <ExternalLink size={11} />
+                </a>
+              )}
+              {event.registrationLink && (
+                <a
+                  href={event.registrationLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ed-ext-link"
+                >
+                  Registration link
+                  <ExternalLink size={11} />
+                </a>
+              )}
+            </div>
+          )}
           <div className="ed-host-row">
             <span className="ed-host-label">Hosted by</span>
-            <span className="ed-host-name">{EVENT_HOSTS[event.id] ?? 'CommonGround Community'}</span>
+            <span className="ed-host-name">{event.hostName ?? EVENT_HOSTS[event.id] ?? 'CommonGround Community'}</span>
           </div>
           <div className="ed-footer">
             <div className="ed-interested">
@@ -302,27 +346,102 @@ const INITIAL_VISIBLE = 5;
 
 export default function Events() {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery]       = useState('');
-  const [activeCategory, setActiveCategory] = useState('all');
-  const [activeTab, setActiveTab]           = useState('all');
-  const [showAll, setShowAll]               = useState(false);
-  const [selectedId, setSelectedId]         = useState(null);
-  const { events: allEventsData, isInterested, toggleInterested, isGoing, markGoing, interestedEventIds } = useAppData();
+  const [searchParams, setSearchParams]      = useSearchParams();
+  const [searchQuery, setSearchQuery]        = useState('');
+  const [activeCategory, setActiveCategory]  = useState('all');
+  const [activeTab, setActiveTab]            = useState('all');
+  const [showAll, setShowAll]                = useState(false);
+  const [selectedId, setSelectedId]          = useState(() => searchParams.get('event'));
+  const {
+    events: catalogEvents,
+    isInterested: isCatalogInterested,
+    toggleInterested: toggleCatalogInterested,
+    isGoing: isCatalogGoing,
+    markGoing: markCatalogGoing,
+    interestedEventIds: catalogInterestedIds,
+  } = useAppData();
+
+  const allStoreEvents = useAllEvents();
+  const hostedRsvps = useHostedRsvps();
+
+  // Only approved events appear publicly; merge live counts for base catalog events
+  const allEventsData = useMemo(() => {
+    const approved = getApprovedEvents(allStoreEvents);
+    const catalogMap = new Map(catalogEvents.map((e) => [e.id, e]));
+    return approved.map((evt) => {
+      if (evt.source !== 'hosted' && catalogMap.has(evt.id)) {
+        return { ...evt, interested: catalogMap.get(evt.id).interested ?? evt.interested };
+      }
+      return evt;
+    });
+  }, [allStoreEvents, catalogEvents]);
+
+  const hostedEventIdSet = useMemo(
+    () => new Set(allEventsData.filter((e) => e.source === 'hosted').map((e) => e.id)),
+    [allEventsData]
+  );
+
+  const isInterested = useCallback(
+    (id) => (hostedEventIdSet.has(id) ? hostedRsvps.interested.includes(id) : isCatalogInterested(id)),
+    [hostedEventIdSet, hostedRsvps, isCatalogInterested]
+  );
+
+  const isGoing = useCallback(
+    (id) => (hostedEventIdSet.has(id) ? hostedRsvps.going.includes(id) : isCatalogGoing(id)),
+    [hostedEventIdSet, hostedRsvps, isCatalogGoing]
+  );
+
+  const interestedEventIds = useMemo(() => {
+    const merged = new Set(catalogInterestedIds);
+    hostedRsvps.interested.forEach((id) => merged.add(id));
+    return merged;
+  }, [catalogInterestedIds, hostedRsvps]);
+
+  // Open deep-linked event (?event=<id>) when navigating from My Hosted Events
+  useEffect(() => {
+    const paramId = searchParams.get('event');
+    if (paramId && allEventsData.some((e) => e.id === paramId)) {
+      setSelectedId(paramId);
+    }
+  }, [searchParams, allEventsData]);
 
   // Look the open event up live so its counts update while the modal is open
   const selectedEvent = allEventsData.find(e => e.id === selectedId) ?? null;
 
   /* Close modal */
-  const handleClose = useCallback(() => setSelectedId(null), []);
+  const handleClose = useCallback(() => {
+    setSelectedId(null);
+    if (searchParams.has('event')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('event');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   /* Hearts fly when you mark an event; confetti when you're going */
   const handleToggleInterest = useCallback(async (id, el) => {
-    if (await toggleInterested(id)) celebrate(el, { count: 10, shapes: ['heart'] });
-  }, [toggleInterested]);
+    if (hostedEventIdSet.has(id)) {
+      const on = toggleHostedInterest(id);
+      if (on) {
+        toast({ title: 'Saved to Interested ♡', tone: 'pink' });
+        celebrate(el, { count: 10, shapes: ['heart'] });
+      }
+      return;
+    }
+    if (await toggleCatalogInterested(id)) celebrate(el, { count: 10, shapes: ['heart'] });
+  }, [hostedEventIdSet, toggleCatalogInterested]);
 
   const handleGoing = useCallback(async (id, el) => {
-    if (!isGoing(id) && await markGoing(id)) celebrate(el);
-  }, [isGoing, markGoing]);
+    if (hostedEventIdSet.has(id)) {
+      if (!isGoing(id)) {
+        markHostedGoing(id);
+        toast({ title: "You're going! 🎉", body: "We'll keep your spot.", tone: 'green' });
+        celebrate(el);
+      }
+      return;
+    }
+    if (!isGoing(id) && await markCatalogGoing(id)) celebrate(el);
+  }, [hostedEventIdSet, isGoing, markCatalogGoing]);
 
   /* Filter events */
   const filteredEvents = useMemo(() => {
@@ -429,7 +548,7 @@ export default function Events() {
 
             <motion.button
               className="events-create-btn"
-              onClick={() => navigate('/create')}
+              onClick={() => navigate('/events/create')}
               whileTap={{ scale: 0.96 }}
               whileHover={{ scale: 1.03 }}
               transition={{ type: 'spring', stiffness: 400, damping: 20 }}

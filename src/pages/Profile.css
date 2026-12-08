@@ -487,6 +487,71 @@ button.profile-header__avatar-wrapper {
   box-shadow: none;
 }
 
+/* Profile settings / quick menu dropdown */
+.profile-menu-wrap {
+  position: relative;
+}
+
+.profile-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 300;
+  min-width: 224px;
+  padding: 6px;
+  background: var(--profile-card-bg);
+  border: 2px solid var(--profile-card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 5px 5px 0 var(--profile-shadow-offset);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform-origin: top right;
+}
+
+.profile-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.profile-menu__item:hover {
+  background: var(--profile-cream-light);
+}
+
+.profile-menu__divider {
+  height: 1.5px;
+  margin: 4px 6px;
+  background: var(--border-light);
+}
+
+.profile-menu__item--admin {
+  color: var(--blue);
+}
+
+.profile-menu__item--admin:hover {
+  background: color-mix(in srgb, var(--blue) 12%, var(--profile-card-bg));
+}
+
+.profile-menu__dev-tag {
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 9px;
+  line-height: 1.1;
+}
+
 /* Profile details */
 .profile-header__details {
   display: flex;
@@ -1367,6 +1432,13 @@ button.profile-header__avatar-wrapper {
     right: var(--space-sm);
   }
 
+  .profile-menu {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    transform-origin: top center;
+  }
+
   /* Sidebar cards: tighter */
   .profile-card--sidebar {
     padding: var(--space-md);
@@ -1710,7 +1782,7 @@ button.profile-header__avatar-wrapper {
   font-size: var(--text-xs);
   line-height: 1.4;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  /* -webkit-line-clamp: 2; */
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
