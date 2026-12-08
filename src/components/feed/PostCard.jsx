@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bookmark, Heart, MessageCircle, Trash2 } from 'lucide-react';
 import Ticker from '../common/Ticker';
@@ -7,6 +7,7 @@ import Replies from './Replies';
 import { useAppData } from '../../context/AppDataContext';
 import { celebrate } from '../../lib/celebrate';
 import { timeAgo, initial, avatarColor } from '../../lib/format';
+import { profilePath } from '../../lib/people';
 import './PostCard.css';
 
 const TYPE_TONE = {
@@ -65,6 +66,7 @@ export default function PostCard({ post, showCommunity = false, index = 0 }) {
   const saved = isSaved(post.id);
   const mine = me && post.authorId === me;
   const authorName = mine ? 'You' : post.authorName || 'Anonymous';
+  const authorPath = profilePath(post.authorId, me);
 
   const handleLike = async (e) => {
     const el = e.currentTarget;
@@ -80,11 +82,20 @@ export default function PostCard({ post, showCommunity = false, index = 0 }) {
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: Math.min(index, 3) * 0.05 }}
     >
       <header className="post-card__head">
-        <span className="post-card__avatar" style={{ background: avatarColor(post.authorId ?? authorName) }} aria-hidden="true">
-          {initial(authorName)}
-        </span>
+        {authorPath ? (
+          // The name below is the same link, so this one is skipped by keyboards and screen readers
+          <Link to={authorPath} className="post-card__avatar" style={{ background: avatarColor(post.authorId ?? authorName) }} tabIndex={-1} aria-hidden="true">
+            {initial(authorName)}
+          </Link>
+        ) : (
+          <span className="post-card__avatar" style={{ background: avatarColor(post.authorId ?? authorName) }} aria-hidden="true">
+            {initial(authorName)}
+          </span>
+        )}
         <div className="post-card__who">
-          <span className="post-card__author">{authorName}</span>
+          {authorPath
+            ? <Link to={authorPath} className="post-card__author">{authorName}</Link>
+            : <span className="post-card__author">{authorName}</span>}
           <span className="post-card__meta text-muted">
             {community && (
               <>

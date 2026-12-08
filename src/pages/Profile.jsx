@@ -9,19 +9,21 @@ import PageCanvas from '../components/layout/PageCanvas';
 import KineticCheckerboard from '../components/common/KineticCheckerboard';
 import Button from '../components/common/Button';
 import Smiley from '../components/common/Smiley';
-import PostCard from '../components/feed/PostCard';
 
 // Profile Sub-components
 import ProfileHeader from '../components/profile/ProfileHeader';
 import ProfileStats from '../components/profile/ProfileStats';
 import ProfileTabs from '../components/profile/ProfileTabs';
 import HobbiesCard from '../components/profile/HobbiesCard';
+import PostsCard from '../components/profile/PostsCard';
+import CommunitiesCard from '../components/profile/CommunitiesCard';
 import ShareVibeCard from '../components/profile/ShareVibeCard';
 import ConnectionsCard from '../components/profile/ConnectionsCard';
 import { useSocial } from '../context/SocialContext';
 import ProfileCompletionCard from '../components/profile/ProfileCompletionCard';
 import MemberDetails from '../components/profile/MemberDetails';
 import PasswordSection from '../components/profile/PasswordSection';
+import DeleteAccount from '../components/profile/DeleteAccount';
 
 // Data
 import { useAppData } from '../context/AppDataContext';
@@ -36,28 +38,6 @@ import { revealOnScroll } from '../lib/motion';
 // Stylesheet
 import './Profile.css';
 
-/* A list of posts, newest first, or what to show when there are none */
-function PostsCard({ title, posts, limit, empty }) {
-  const shown = limit ? posts.slice(0, limit) : posts;
-  return (
-    <div className="profile-card">
-      <div className="profile-card__header">
-        <h3 className="profile-card__title">{title}</h3>
-        {posts.length > 0 && <span className="font-accent text-muted">{posts.length} post{posts.length === 1 ? '' : 's'}</span>}
-      </div>
-      <div className="profile-card__body">
-        {posts.length === 0 ? (
-          empty
-        ) : (
-          <div className="profile-posts">
-            {shown.map((post, i) => <PostCard key={post.id} post={post} showCommunity index={i} />)}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export default function Profile() {
   const navigate = useNavigate();
   const { profile, updateProfile, uploadImage, loading } = useProfile();
@@ -67,6 +47,14 @@ export default function Profile() {
   const allStoreEvents = useAllEvents();
   const myHostedEvents = useMemo(() => getMyEvents(me, allStoreEvents), [allStoreEvents, me]);
   const [activeTab, setActiveTab] = useState('about');
+
+  const handleLogOut = async () => {
+    try {
+      await signOut();
+    } catch (err) {
+      toast({ title: "Couldn't log you out", body: authMessage(err), tone: 'red' });
+    }
+  };
 
   // Smooth scroll activation on desktop views
   useEffect(() => {
@@ -155,43 +143,17 @@ export default function Profile() {
 
       case 'communities':
         return (
-          <motion.div
+          <CommunitiesCard
             key="communities-tab"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="profile-card"
-          >
-            <div className="profile-card__header">
-              <h3 className="profile-card__title">My Communities</h3>
-              <span className="font-accent text-muted">{joinedCommunities.length} joined</span>
-            </div>
-            <div className="profile-card__body">
-              {joinedCommunities.length === 0 ? (
-                <div className="profile-empty">
-                  <p className="text-muted">You haven't joined a community yet.</p>
-                  <Button size="sm" onClick={() => navigate('/explore#communities')}>Browse communities</Button>
-                </div>
-              ) : (
-                <div className="profile-communities-grid-wrapper">
-                  {joinedCommunities.map((community) => (
-                    <motion.div
-                      key={community.id}
-                      className="profile-community sticker sticker--hover"
-                      style={{ '--card-accent': community.color }}
-                      onClick={() => navigate(`/community/${community.id}`)}
-                    >
-                      <span className="profile-community__bar" style={{ backgroundColor: community.color }} />
-                      <h4 className="profile-community__name">{community.name}</h4>
-                      <p className="profile-community__desc text-muted">{community.description}</p>
-                      <span className="profile-community__meta text-muted">
-                        {community.memberCount} members · {community.postCount} posts
-                      </span>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </motion.div>
+            title="My Communities"
+            communities={joinedCommunities}
+            empty={
+              <div className="profile-empty">
+                <p className="text-muted">You haven't joined a community yet.</p>
+                <Button size="sm" onClick={() => navigate('/explore#communities')}>Browse communities</Button>
+              </div>
+            }
+          />
         );
 
       case 'hobbies':
@@ -268,7 +230,7 @@ export default function Profile() {
                 {configured && user && (
                   <>
                     <p className="profile-account__text">Signed in as <strong>{user.email}</strong></p>
-                    <Button size="sm" variant="secondary" icon={<LogOut size={15} />} onClick={signOut}>Log out</Button>
+                    <Button size="sm" variant="secondary" icon={<LogOut size={15} />} onClick={handleLogOut}>Log out</Button>
                   </>
                 )}
               </div>
@@ -293,6 +255,12 @@ export default function Profile() {
                   You can change the global theme from the floating bottom navigation.
                 </p>
               </div>
+              {configured && user && (
+                <section className="profile-settings__section" aria-labelledby="delete-account-title">
+                  <h4 id="delete-account-title" className="mono-label delete-account__title">Delete account</h4>
+                  <DeleteAccount />
+                </section>
+              )}
             </div>
           </motion.div>
         );
@@ -301,6 +269,23 @@ export default function Profile() {
         return null;
     }
   };
+
+  // Couldn't fetch your profile: offer another go, and a way out if the session has gone bad
+  if (loadError) {
+    return (
+      <PageCanvas maxWidth="1320px">
+        <KineticCheckerboard tint="var(--green)" />
+        <div className="profile-loading">
+          <Smiley size={44} mood="neutral" />
+          <p className="text-muted">Couldn't load your profile. Check your connection and try again.</p>
+          <div className="profile-account__buttons">
+            <Button size="sm" icon={<RotateCcw size={14} />} onClick={retry}>Try again</Button>
+            <Button size="sm" variant="secondary" icon={<LogOut size={14} />} onClick={handleLogOut}>Log out</Button>
+          </div>
+        </div>
+      </PageCanvas>
+    );
+  }
 
   if (loading || !profile) {
     return (

@@ -117,157 +117,14 @@
   text-overflow: ellipsis;
 }
 
-/* ── Person card (dialog) ── */
-.person-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(17, 17, 17, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-.person-dialog {
-  position: relative;
-  width: 100%;
-  max-width: 420px;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding-bottom: 22px;
-  border: 2.5px solid var(--border);
-  border-radius: 26px;
-  background: var(--surface);
-  box-shadow: 6px 6px 0 var(--border);
-}
-
-.person-dialog__band {
-  height: 76px;
-  border-bottom: 2px solid var(--border);
-}
-
-.person-dialog__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--text);
-}
-
-.person-dialog__close:hover {
-  background: var(--border-light);
-}
-
-.person-dialog__top {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-top: -38px;
-  padding: 0 22px;
-}
-
-.person-dialog__avatar {
-  border-width: 3px;
-  box-shadow: 3px 3px 0 var(--border);
-}
-
-/* Starts just under the band, however many lines it has */
-.person-dialog__who {
-  min-width: 0;
-  padding-top: 44px;
-}
-
-.person-dialog__name {
-  font-size: 1.15rem;
-  font-weight: 800;
-  line-height: 1.2;
-  color: var(--text);
-}
-
-.person-dialog__role {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--pink);
-}
-
-.person-dialog__loc {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--text-xs);
-}
-
-.person-dialog__bio {
-  padding: 12px 22px 0;
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--text);
-}
-
-.person-dialog__stats {
-  display: flex;
-  justify-content: space-around;
-  margin: 16px 0 0;
-  padding: 12px 22px;
-  border-top: 2px solid var(--border);
-  border-bottom: 2px solid var(--border);
-  background: #FFFCEC;
-  text-align: center;
-}
-
-[data-theme="dark"] .person-dialog__stats {
-  background: #2C2510;
-}
-
-.person-dialog__stats dt {
-  order: 2;
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.person-dialog__stats div {
-  display: flex;
-  flex-direction: column;
-}
-
-.person-dialog__stats dd {
-  order: 1;
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--text);
-}
-
-.person-dialog__section {
-  padding: 14px 22px 0;
-}
-
-.person-dialog__section-title {
-  margin-bottom: 8px;
-  font-size: var(--text-xs);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text);
-}
-
-.person-dialog__tags {
+/* ── Hobby chips; the ones you share are highlighted ── */
+.person-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-.person-dialog__tag {
+.person-tag {
   padding: 4px 11px;
   border: 1.5px solid var(--border-light);
   border-radius: var(--radius-pill);
@@ -276,31 +133,13 @@
   color: var(--text);
 }
 
-.person-dialog__tag--shared {
+.person-tag--shared {
   border-color: var(--border);
   background: #FFF1F8;
 }
 
-[data-theme="dark"] .person-dialog__tag--shared {
+[data-theme="dark"] .person-tag--shared {
   background: #301528;
-}
-
-.person-dialog__actions {
-  padding: 18px 22px 0;
-}
-
-@media (max-width: 600px) {
-  .person-overlay {
-    align-items: flex-end;
-    padding: 0;
-  }
-
-  .person-dialog {
-    max-width: 100%;
-    max-height: 88vh;
-    border-radius: 22px 22px 0 0;
-    box-shadow: none;
-  }
 }
 
 /* ── Notification bell ── */

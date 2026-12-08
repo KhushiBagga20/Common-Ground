@@ -238,7 +238,7 @@ export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings
         </div>
 
         {/* ── Change Cover button — anchored top-right of banner ── */}
-        <div className="profile-banner__cover-actions">
+        {!readOnly && <div className="profile-banner__cover-actions">
           <motion.button
             ref={coverBtnRef}
             className="profile-banner__cover-btn"
@@ -251,7 +251,7 @@ export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings
             <Image size={12} />
             Change Cover
           </motion.button>
-        </div>
+        </div>}
       </div>
 
       {/* ── Cover picker – rendered OUTSIDE the banner, below it ── */}
@@ -339,8 +339,18 @@ export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings
           <SparkDoodle size={10} color="#FFD43B" style={{ position: 'absolute', top: -4, left: 104, pointerEvents: 'none', opacity: 0.7 }} />
         </div>
 
-        {/* Avatar */}
+        {/* Avatar: a picture on someone else's profile, an upload button on yours */}
         <div className="profile-header__avatar-container" style={{ position: 'relative', zIndex: 1 }}>
+          {readOnly ? (
+            <div className="profile-header__avatar-wrapper profile-header__avatar-wrapper--static">
+              {data.avatarUrl ? (
+                <img src={data.avatarUrl} alt="" className="profile-header__avatar-img" />
+              ) : (
+                <Sunflower size={88} className="profile-header__avatar-flower" animate={true} />
+              )}
+            </div>
+          ) : (
+          <>
           <motion.button
             type="button"
             className={`profile-header__avatar-wrapper${uploading === 'avatar' ? ' is-uploading' : ''}`}
@@ -370,11 +380,13 @@ export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings
             onChange={handlePfpChange}
             aria-label="Upload profile picture"
           />
+          </>
+          )}
         </div>
 
         {/* Action Buttons */}
         <div className="profile-header__actions">
-          {isEditing ? (
+          {readOnly ? actions : isEditing ? (
             <>
               <Button size="sm" variant="secondary" onClick={() => setIsEditing(false)}>
                 Cancel
@@ -517,8 +529,8 @@ export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings
           ) : (
             <>
               <h1 className="profile-header__name">{data.name}</h1>
-              <p className="profile-header__role">{data.role}</p>
-              <p className="profile-header__bio">{data.bio}</p>
+              {data.role && <p className="profile-header__role">{data.role}</p>}
+              {data.bio && <p className="profile-header__bio">{data.bio}</p>}
 
               <div className="profile-header__meta">
                 {data.location && (
@@ -527,11 +539,11 @@ export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings
                     {data.location}
                   </span>
                 )}
-                {data.website && (
+                {websiteHref(data.website) && (
                   <span className="profile-header__meta-item">
                     <LinkIcon size={13} className="profile-header__meta-icon" />
                     <a
-                      href={`https://${data.website}`}
+                      href={websiteHref(data.website)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="profile-header__website"
@@ -540,10 +552,12 @@ export default function ProfileHeader({ data, onUpdate, onUpload, onOpenSettings
                     </a>
                   </span>
                 )}
-                <span className="profile-header__meta-item">
-                  <Calendar size={13} className="profile-header__meta-icon" />
-                  {data.joined}
-                </span>
+                {data.joined && (
+                  <span className="profile-header__meta-item">
+                    <Calendar size={13} className="profile-header__meta-icon" />
+                    {data.joined}
+                  </span>
+                )}
               </div>
             </>
           )}

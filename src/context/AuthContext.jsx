@@ -87,6 +87,30 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   }, []);
 
+  /* Delete your account for good. Pictures go first: the database can't remove Storage
+     files, and their links are public. Then the database deletes the login, which takes
+     the profile, posts, replies, likes, follows and everything else with it. */
+  const deleteAccount = useCallback(async () => {
+    const { data, error: userError } = await supabase.auth.getUser();
+    // No connection says so; an expired or broken session needs a fresh log-in
+    if (userError && !userError.status) throw userError;
+    const user = data?.user;
+    if (!user) throw new Error('Log in again to delete your account.');
+    for (const bucket of ['avatars', 'post-media']) {
+      const { data: files, error } = await supabase.storage.from(bucket).list(user.id, { limit: 1000 });
+      if (error) throw error;
+      const paths = (files ?? []).filter(f => f.id).map(f => `${user.id}/${f.name}`);
+      if (paths.length) {
+        const { error: removeError } = await supabase.storage.from(bucket).remove(paths);
+        if (removeError) throw removeError;
+      }
+    }
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) throw error;
+    // The login no longer exists, so just forget the session in this browser
+    await supabase.auth.signOut({ scope: 'local' });
+  }, []);
+
   const openSignIn = useCallback((reason = '') => setPrompt({ open: true, reason }), []);
   const closeSignIn = useCallback(() => setPrompt({ open: false, reason: '' }), []);
 
@@ -100,11 +124,12 @@ export function AuthProvider({ children }) {
     resendConfirmation,
     updatePassword,
     signOut,
+    deleteAccount,
     signInPrompt: prompt,
     openSignIn,
     closeSignIn,
   }), [session, loading, signUp, logIn, sendMagicLink, resendConfirmation, updatePassword, signOut,
-    prompt, openSignIn, closeSignIn]);
+    deleteAccount, prompt, openSignIn, closeSignIn]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

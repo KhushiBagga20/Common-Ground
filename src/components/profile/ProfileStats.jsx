@@ -78,6 +78,14 @@ function DoodlePeachFlower({ size = 16 }) {
 
 const STAT_CONFIGS = [
   {
+    label: 'Followers',
+    key: 'followers',
+    color: '#FFA94D',
+    bgColor: '#FFF0E0',
+    tint: '#FFF0E0',
+    doodle: <DoodlePeachFlower size={17} />,
+  },
+  {
     label: 'Communities',
     key: 'communities',
     color: '#FF8FAB',
@@ -119,10 +127,14 @@ const STAT_CONFIGS = [
   },
 ];
 
-export default function ProfileStats({ stats }) {
+// Your own profile shows these; someone else's swaps Events for Followers
+const DEFAULT_KEYS = ['communities', 'hobbies', 'following', 'events', 'posts'];
+
+export default function ProfileStats({ stats, keys = DEFAULT_KEYS }) {
+  const items = keys.map(key => STAT_CONFIGS.find(c => c.key === key)).filter(Boolean);
   return (
     <div className="profile-stats">
-      {STAT_CONFIGS.map((item, index) => (
+      {items.map((item, index) => (
         <motion.div
           key={item.label}
           className="profile-stats__card"

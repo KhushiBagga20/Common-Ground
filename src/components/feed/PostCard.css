@@ -45,6 +45,14 @@
   color: var(--text);
 }
 
+/* Author name and picture open their profile */
+a.post-card__author:hover,
+a.post-reply__author:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
 .post-card__meta {
   font-size: var(--text-xs);
 }
