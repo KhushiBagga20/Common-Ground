@@ -15,7 +15,7 @@ import './SunflowerMascot.css';
 
 const EYE_RANGE = 6; // max px the pupil can move
 
-export default function SunflowerMascot({ buttonRef, className = '' }) {
+export default function SunflowerMascot({ className = '' }) {
   const svgRef    = useRef(null);
   const [blink, setBlink]   = useState(false);
   const [react, setReact]   = useState(false);

@@ -92,42 +92,6 @@ export const drawPath = {
   }
 };
 
-// Hobby card swipe
-export const swipeCardVariants = {
-  center: {
-    x: 0,
-    y: 0,
-    rotate: 0,
-    scale: 1,
-    opacity: 1,
-    transition: { type: 'spring', stiffness: 300, damping: 25 }
-  },
-  exitLeft: {
-    x: -300,
-    rotate: -20,
-    opacity: 0,
-    transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] }
-  },
-  exitRight: {
-    x: 300,
-    rotate: 20,
-    opacity: 0,
-    transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] }
-  },
-  stack1: {
-    scale: 0.95,
-    y: 8,
-    opacity: 0.7,
-    transition: { type: 'spring', stiffness: 300, damping: 25 }
-  },
-  stack2: {
-    scale: 0.9,
-    y: 16,
-    opacity: 0.4,
-    transition: { type: 'spring', stiffness: 300, damping: 25 }
-  }
-};
-
 // Bloom animation for sunflower
 export const bloomVariants = {
   initial: { scale: 0, rotate: -30, opacity: 0 },

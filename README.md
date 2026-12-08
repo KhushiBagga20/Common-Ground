@@ -54,19 +54,22 @@ flowchart LR
 
 ## 🗺️ Pages & Routes
 
-CommonGround has **9 fully-built pages**, each with its own responsive CSS:
+CommonGround has **10 pages**, each with its own responsive CSS:
 
 | Route | Page | What It Does |
 |:------|:-----|:-------------|
 | `/` | **Landing** | Hero with interactive sunflower mascot, animated checkerboard, hobby cloud, text loop ribbon, community showcase |
-| `/discover` | **Discover** | Full-screen "Hobby Tinder" — swipe right to save, left to skip. Spring physics, rotation, stacked cards |
-| `/onboarding` | **Onboarding** | Step-by-step guided hobby selection with the Stepper component |
-| `/ground` | **Ground** | Personalized home feed — your interests, trending communities, discussions, vibe check, people to follow |
-| `/explore` | **Explore** | Browse all hobbies by category with accordion gallery and depth carousel |
-| `/community/:id` | **Community** | Full community hub — posts, discussions, members, related interests |
+| `/discover` | **Discover** | The 30-second hobby quiz: a pile of 12 hobby cards. Swipe, tap or use ← → to keep or skip; U undoes. Picks land in your hobbies |
+| `/ground` | **Ground** | Your home: posts from communities you've joined, your week of events, your communities, people like you, and the notification bell |
+| `/explore` | **Explore** | Search hobbies and communities, pick-your-vibe quiz, trending hobbies, and every community with a Join button |
+| `/community/:id` | **Community** | Community hub — posts with replies, the people who've joined, related hobbies |
 | `/events` | **Events** | Browse, filter, and RSVP to upcoming workshops, meetups, and online events |
-| `/create` | **Create Post** | Rich post creation — discussions, questions, ideas, projects with image uploads and tags |
-| `/profile` | **Profile** | User profile with about, hobbies, activity feed, badges, achievements, connections |
+| `/create` | **Create Post** | Discussions, questions, ideas and projects with a photo/video, poll, event or link |
+| `/profile` | **Profile** | Your picture, cover, bio, hobbies, communities, posts, saved posts, the people you follow, and settings (your private sign-up details and password) |
+| `/signup` | **Sign up** | Four quick steps: name, age, email and password; hobbies; workshops and when you're free; what you're looking for, city and a short intro |
+| `/login` | **Log in** | Email and password, or an emailed sign-in link if you've forgotten it |
+
+Old links keep working: `/onboarding` goes to `/discover`, and `/ground?tab=discover` goes to `/explore`.
 
 ---
 
@@ -77,7 +80,7 @@ CommonGround has **9 fully-built pages**, each with its own responsive CSS:
 <td width="50%">
 
 ### 🃏 Hobby Swipe Deck
-Tinder-style card swiping with drag gestures, spring physics, rotation based on drag direction, and stacked-card reveals.
+A pile of hobby cards in the poster style of the rest of the site. Drag, flick, tap or use the arrow keys; cards tilt as you drag, fly off the way you sent them, and the next one springs forward. Undo brings a card back from the side it left.
 
 ### 🌻 Living Sunflower Mascot
 SVG character with cursor-tracking eyes (spring-based), random idle blinking, click reactions, and button awareness.
@@ -95,7 +98,13 @@ Full theme support via `[data-theme]` attribute with CSS custom properties. Pers
 10+ breakpoints from 1440px → 360px. Mobile-first bottom dock nav. Adaptive grids, hidden decorative elements on small screens.
 
 ### 🎭 Hand-Drawn Personality
-Doodles, sketch arrows, sunflowers, smileys, and a Caveat handwritten font layer — all on top of a Swiss-clean grid structure.
+Doodles, sunflowers, smileys, stickers and a Caveat handwritten font layer — all on top of a Swiss-clean grid structure.
+
+### 💬 Replies, Saves, Follows & Live Notifications
+Reply to any post, bookmark posts for later, follow people who share your hobbies, and get a notification (with a toast) the moment someone replies, likes your post or follows you.
+
+### 🪪 Real Accounts
+Sign up in four short steps (name, age, hobbies, workshops, when you're free, what you're after) and it all lands in your profile. Your age and event preferences stay private to you; edit them any time in Settings.
 
 </td>
 </tr>
@@ -138,7 +147,7 @@ IMPERFECTION MAKES IT HUMAN.
 | Motif | Meaning | Used In |
 |:------|:--------|:--------|
 | ♟️ **Chessboard** | Common ground — different things meeting | Hero backgrounds, section headers, page canvases |
-| 🌻 **Sunflower** | Discovery & growth | Mascot, onboarding completion, navbar, community joins |
+| 🌻 **Sunflower** | Discovery & growth | Mascot, Discover completion, navbar, community joins |
 | 😊 **Smileys** | Human warmth | Empty states, success moments, reactions |
 | ✏️ **Doodles** | Playful imperfection | Sketch arrows, hand-drawn shapes, annotations |
 
@@ -148,10 +157,9 @@ IMPERFECTION MAKES IT HUMAN.
 
 ```mermaid
 graph TB
-    subgraph Pages["📄 Pages (9 Routes)"]
+    subgraph Pages["📄 Pages (8 Routes)"]
         Landing["Landing"]
         Discover["Discover"]
-        Onboarding["Onboarding"]
         Ground["Ground"]
         Explore["Explore"]
         Community["Community/:id"]
@@ -161,12 +169,12 @@ graph TB
     end
 
     subgraph Components["🧩 Components"]
-        Layout["Layout: Navbar, Footer, PageCanvas"]
-        Common["Common: Button, InterestTag, Smiley, Sunflower..."]
-        LandingC["Landing: HobbyCloud, HobbyPath, RabbitHole..."]
-        ProfileC["Profile: ProfileHeader, ActivityCard, BadgesCard..."]
-        CardSwap["CardSwap: Gesture-driven card deck"]
-        Hobby["Hobby: HobbyCard, HobbyDeck, SwipeControls"]
+        Layout["Layout: Navbar, Footer, PageCanvas, ChannelCurtain"]
+        Common["Common: Button, InterestTag, Sunflower, Ticker, Toasts..."]
+        Feed["Feed: PostCard, Replies"]
+        People["People: PersonRow, PersonDialog, FollowButton, NotificationBell"]
+        ProfileC["Profile: ProfileHeader, ProfileStats, ConnectionsCard..."]
+        DiscoverC["Discover: HobbyCard (drag, flick, fly-out)"]
     end
 
     subgraph Engine["⚡ Engine"]
@@ -177,9 +185,9 @@ graph TB
     end
 
     subgraph Data["💾 Data Layer"]
-        Mock["Mock Data: hobbies, communities, posts, events, users, profile"]
-        Theme["useTheme Hook — Dark/light mode"]
-        Storage["localStorage — Interests, theme, profile persistence"]
+        AppData["AppDataContext — catalogue, joins, likes, saves, RSVPs, posts, replies"]
+        Social["SocialContext — people, follows, live notifications"]
+        Backend["Supabase (or demo mode: sample data + localStorage)"]
     end
 
     Pages --> Components
@@ -201,99 +209,65 @@ common-ground/
 ├── index.html                      # Entry HTML — meta, fonts, favicon
 ├── package.json                    # Dependencies & scripts
 ├── vite.config.js                  # Vite build config
+├── scripts/generate-seed.mjs       # Builds supabase/seed.sql from src/data
+├── supabase/
+│   ├── migrations/                 # Tables, triggers, row-level security, storage, realtime
+│   └── seed.sql                    # Sample hobbies, communities, events and posts
 │
 └── src/
     ├── main.jsx                    # React DOM entry point
-    ├── App.jsx                     # BrowserRouter + Routes + AnimatePresence
+    ├── App.jsx                     # Providers + BrowserRouter + Routes
     ├── index.css                   # 🎨 Global design tokens & CSS reset
     │
-    ├── animations/
-    │   └── variants.js             # Shared Framer Motion presets
-    │                                 (pageVariants, staggerContainer,
-    │                                  cardHover, buttonTap, swipeCardVariants,
-    │                                  bloomVariants, drawPath...)
+    ├── animations/variants.js      # Shared Framer Motion presets
     │
     ├── components/
-    │   ├── CardSwap/
-    │   │   ├── CardSwap.jsx        # Full-screen gesture-driven card deck
-    │   │   └── CardSwap.css
-    │   │
-    │   ├── common/                 # ♻️ Reusable across pages
-    │   │   ├── AccordionGallery/   # Expandable image gallery
-    │   │   ├── Button.jsx          # Primary / Secondary / Ghost variants
-    │   │   ├── ChessPattern.jsx    # ♟️ Checkerboard SVG background
-    │   │   ├── DepthCarousel.jsx   # 3D perspective carousel
-    │   │   ├── DoodleDaisy.jsx     # Hand-drawn daisy illustration
-    │   │   ├── FlowingMenu.jsx     # Dynamic interactive menu
-    │   │   ├── InteractiveCheckerboard.jsx  # 🎮 Cursor-reactive tile grid
-    │   │   ├── InterestTag.jsx     # Colored pill tags with emoji
-    │   │   ├── ScrollStack.jsx     # Scroll-driven stack effect
-    │   │   ├── SketchArrow.jsx     # SVG hand-drawn arrows
-    │   │   ├── Smiley.jsx          # 😊 Expressive face illustrations
-    │   │   ├── Stepper.jsx         # Multi-step progress component
-    │   │   ├── Sunflower.jsx       # 🌻 Static blooming sunflower
-    │   │   ├── SunflowerGroup.jsx  # Companion sunflower field
-    │   │   ├── SunflowerMascot.jsx # 👀 Eye-tracking interactive mascot
-    │   │   └── TextLoop.jsx        # GSAP-powered marquee text ribbon
-    │   │
-    │   ├── hobby/                  # Onboarding deck components
-    │   │   ├── HobbyCard.jsx       # Individual swipeable card
-    │   │   ├── HobbyDeck.jsx       # Stack physics + gesture handler
-    │   │   └── SwipeControls.jsx   # Pass / Interested buttons
-    │   │
+    │   ├── auth/
+    │   │   ├── LoginForm.jsx       # Email + password, or an emailed sign-in link
+    │   │   ├── SignInDialog.jsx    # Log-in dialog when something needs an account
+    │   │   ├── AuthButtons.jsx     # "Log in" / "Join free" in page headers
+    │   │   ├── AuthShell.jsx       # The page around /signup and /login
+    │   │   └── Choices.jsx         # Chips and option cards on real inputs
+    │   ├── common/                 # ♻️ Buttons, tags, sunflowers, tickers, toasts, confetti…
+    │   ├── discover/HobbyCard.jsx  # One draggable card in the Discover pile
+    │   ├── feed/
+    │   │   ├── PostCard.jsx        # One post: like, reply, save, delete your own
+    │   │   └── Replies.jsx         # The reply thread under a post
     │   ├── landing/                # Landing page sections
-    │   │   ├── CommonGroundMerge.jsx    # Visual interest merging
-    │   │   ├── CommonGroundMerger.jsx   # Animated merge graphic
-    │   │   ├── CommunityFloat.jsx      # Floating community cards
-    │   │   ├── FinalCTA.jsx            # Call-to-action banner
-    │   │   ├── HobbyCardStack.jsx      # Card stack preview
-    │   │   ├── HobbyCloud.jsx          # Floating hobby pill cloud
-    │   │   ├── HobbyPath.jsx           # Illustrated journey path
-    │   │   ├── LandingJourney.jsx      # Step progression visual
-    │   │   ├── RabbitHole.jsx          # Deep-dive discovery section
-    │   │   └── SurpriseMe.jsx          # Random hobby generator
-    │   │
-    │   ├── layout/                 # App shell
-    │   │   ├── Navbar.jsx          # Floating bottom dock + theme toggle
-    │   │   ├── BottomNav.jsx       # Mobile bottom navigation
-    │   │   ├── Footer.jsx          # Storybook-style footer with parallax
-    │   │   └── PageCanvas.jsx      # Responsive page wrapper (<main>)
-    │   │
-    │   └── profile/                # Profile sub-components
-    │       ├── ProfileHeader.jsx       # Avatar, name, bio, edit mode
-    │       ├── ProfileStats.jsx        # Interest stats & visualizations
-    │       ├── ProfileTabs.jsx         # Tab switcher (About/Activity)
-    │       ├── AboutCard.jsx           # Bio & details card
-    │       ├── HobbiesCard.jsx         # Hobby collection display
-    │       ├── ActivityCard.jsx        # Activity feed timeline
-    │       ├── BadgesCard.jsx          # Achievement badges
-    │       ├── AchievementsCard.jsx    # Milestone tracker
-    │       ├── ConnectionsCard.jsx     # People connections
-    │       ├── ShareVibeCard.jsx       # Share your vibe CTA
-    │       ├── ProfileCompletionCard.jsx # Profile progress
-    │       └── JourneySteps.jsx        # Visual journey progression
+    │   ├── layout/                 # Navbar dock, Footer, PageCanvas, ScrollToTop, ChannelCurtain
+    │   ├── people/
+    │   │   ├── PersonRow.jsx       # A person in a list, with Follow
+    │   │   ├── PersonDialog.jsx    # Someone's card: bio, hobbies, followers, Follow
+    │   │   ├── PeopleLikeYou.jsx   # People who share your hobbies
+    │   │   ├── FollowButton.jsx
+    │   │   ├── PersonAvatar.jsx
+    │   │   └── NotificationBell.jsx # Unread badge + live notifications panel
+    │   └── profile/                # ProfileHeader, ProfileStats, ProfileTabs, HobbiesCard,
+    │                               # ConnectionsCard, ShareVibeCard, ProfileCompletionCard,
+    │                               # MemberDetails, PasswordSection (Settings)
     │
-    ├── data/                       # 📊 Mock database
-    │   ├── hobbies.js              # 20 hobbies across 11 categories
-    │   ├── communities.js          # Community hubs with metadata
-    │   ├── posts.js                # Discussion threads & showcases
-    │   ├── events.js               # Workshops, meetups, online events
-    │   ├── users.js                # Student profiles
-    │   └── profileData.js          # User profile seed data
+    ├── context/
+    │   ├── AuthContext.jsx         # Session, sign up, log in, password, log-in dialog
+    │   ├── AppDataContext.jsx      # Catalogue and everything you do with it
+    │   └── SocialContext.jsx       # Follows, people, notifications
+    │
+    ├── data/                       # 📊 Sample data (demo mode + seed source)
+    │   ├── hobbies.js, communities.js, posts.js, events.js
+    │   ├── users.js                # Names on the sample posts
+    │   ├── vibes.js, art.js        # Explore's vibe quiz and sticker art
+    │   ├── signup.js               # Sign-up choices (workshops, availability…)
+    │   ├── discoverDeck.js         # The 12 Discover cards and their reaction notes
+    │   └── profileData.js          # Editable profile fields
     │
     ├── hooks/
-    │   └── useTheme.js             # Custom hook: theme + localStorage + DOM sync
+    │   ├── useProfile.js           # Your profile, picture and cover uploads
+    │   ├── useMemberDetails.js     # Your private sign-up details
+    │   └── useTheme.js             # Theme + localStorage + DOM sync
     │
-    └── pages/                      # 📄 Top-level route views
-        ├── Landing.jsx / .css      # Front door — hero, checkerboard, mascot
-        ├── Discover.jsx / .css     # Hobby Tinder full-screen swiping
-        ├── Onboarding.jsx / .css   # Guided hobby selection stepper
-        ├── Ground.jsx / .css       # Personalized feed & interest hub
-        ├── Explore.jsx / .css      # Category browsing & discovery
-        ├── Community.jsx / .css    # Community hub with posts & members
-        ├── Events.jsx / .css       # Event listing, filtering & RSVP
-        ├── CreatePost.jsx / .css   # Rich post/thread creation
-        └── Profile.jsx / .css      # User profile with tabs & cards
+    ├── lib/                        # supabase client, toast, format, images, celebrate…
+    │
+    └── pages/                      # 📄 Landing, Discover, Ground, Explore, Community,
+                                    #    Events, CreatePost, Profile, SignUp, LogIn, NotFound
 ```
 
 ---
@@ -322,19 +296,23 @@ stateDiagram-v2
     [*] --> Idle: Deck Loaded
 
     Idle --> Dragging: Pointer Down
-    Dragging --> Idle: Released (below threshold)
+    Dragging --> Idle: Released short of a swipe (springs back)
 
-    Dragging --> SwipedRight: Drag Right > 120px
-    Dragging --> SwipedLeft: Drag Left > 120px
+    Dragging --> SwipedRight: Right > 110px, fast, or a quick flick
+    Dragging --> SwipedLeft: Left > 110px, fast, or a quick flick
+    Idle --> SwipedRight: Into it button or →
+    Idle --> SwipedLeft: Skip button or ←
 
-    SwipedRight --> SaveInterest: Add to localStorage
+    SwipedRight --> SaveInterest: Add to your hobbies
     SwipedLeft --> NextCard: Skip
 
     SaveInterest --> NextCard: Advance
     NextCard --> Idle: Cards remaining
-    NextCard --> Complete: 🌻 Deck finished
+    NextCard --> Idle: Undo (U) brings the last card back
+    NextCard --> Complete: Deck finished
 
-    Complete --> Ground: Navigate to /ground
+    Complete --> Ground: See your Ground
+    Complete --> Idle: Start over
 ```
 
 ---

@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Sparkles, Heart } from 'lucide-react';
+import { ArrowRight, Heart } from 'lucide-react';
 import SunflowerMascot from '../common/SunflowerMascot';
 import './Footer.css';
 
@@ -164,7 +164,7 @@ export default function Footer() {
             <div className="cg-footer__links">
               <Link to="/ground" className="cg-footer__link">Ground</Link>
               <Link to="/events" className="cg-footer__link">Events</Link>
-              <Link to="/onboarding" className="cg-footer__link">Hobbies</Link>
+              <Link to="/discover" className="cg-footer__link">Hobbies</Link>
               <Link to="/profile" className="cg-footer__link">Profile</Link>
             </div>
 

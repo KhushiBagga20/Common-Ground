@@ -81,7 +81,9 @@ function TinyDaisy({ size = 18, style = {} }) {
   );
 }
 
-export default function ProfileHeader({ data, onUpdate }) {
+const DEFAULT_COVER = { type: 'gradient', value: 'linear-gradient(135deg, #FFBDDA 0%, #FFE8A3 100%)' };
+
+export default function ProfileHeader({ data, onUpdate, onUpload }) {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: data.name,
@@ -91,15 +93,14 @@ export default function ProfileHeader({ data, onUpdate }) {
     website: data.website,
   });
 
-  /* ── PFP state ──────────────────────────────────────────────── */
-  const [pfpSrc, setPfpSrc] = useState(null);
+  /* ── Picture and cover: saved on the profile, with a preview while uploading ── */
+  const [pfpPreview, setPfpPreview] = useState(null);
+  const [coverPreview, setCoverPreview] = useState(null);
+  const [uploading, setUploading] = useState(null); // 'avatar' | 'cover' | null
   const pfpInputRef = useRef(null);
+  const pfpSrc = pfpPreview ?? data.avatarUrl;
+  const coverStyle = coverPreview ?? data.cover ?? DEFAULT_COVER;
 
-  /* ── Cover state ─────────────────────────────────────────────── */
-  const [coverStyle, setCoverStyle] = useState({
-    type: 'gradient',
-    value: 'linear-gradient(135deg, #FFBDDA 0%, #FFE8A3 100%)',
-  });
   const [showCoverPicker, setShowCoverPicker] = useState(false);
   const coverInputRef = useRef(null);
   const coverBtnRef = useRef(null);
@@ -125,24 +126,33 @@ export default function ProfileHeader({ data, onUpdate }) {
   /* ── Handlers ────────────────────────────────────────────────── */
   const handlePfpClick = () => pfpInputRef.current?.click();
 
+  // Show the picked file straight away, then swap to the saved copy
+  const upload = async (kind, file, setPreview) => {
+    const preview = URL.createObjectURL(file);
+    setPreview(kind === 'avatar' ? preview : { type: 'image', value: preview });
+    setUploading(kind);
+    await onUpload(kind, file);
+    setUploading(null);
+    setPreview(null);
+    URL.revokeObjectURL(preview);
+  };
+
   const handlePfpChange = (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    setPfpSrc(URL.createObjectURL(file));
     e.target.value = '';
+    if (file) upload('avatar', file, setPfpPreview);
   };
 
   const handleCoverGradient = (gradient) => {
-    setCoverStyle({ type: 'gradient', value: gradient.value });
+    onUpdate({ cover: { type: 'gradient', value: gradient.value } });
     setShowCoverPicker(false);
   };
 
   const handleCoverUpload = (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    setCoverStyle({ type: 'image', value: URL.createObjectURL(file) });
-    setShowCoverPicker(false);
     e.target.value = '';
+    setShowCoverPicker(false);
+    if (file) upload('cover', file, setCoverPreview);
   };
 
   const handleSave = () => {
@@ -308,22 +318,26 @@ export default function ProfileHeader({ data, onUpdate }) {
 
         {/* Avatar */}
         <div className="profile-header__avatar-container" style={{ position: 'relative', zIndex: 1 }}>
-          <motion.div
-            className="profile-header__avatar-wrapper"
+          <motion.button
+            type="button"
+            className={`profile-header__avatar-wrapper${uploading === 'avatar' ? ' is-uploading' : ''}`}
             onClick={handlePfpClick}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.97 }}
             title="Change profile picture"
+            aria-label="Change profile picture"
+            aria-busy={uploading === 'avatar'}
+            disabled={uploading === 'avatar'}
           >
             {pfpSrc ? (
-              <img src={pfpSrc} alt="Profile" className="profile-header__avatar-img" />
+              <img src={pfpSrc} alt="" className="profile-header__avatar-img" />
             ) : (
               <Sunflower size={88} className="profile-header__avatar-flower" animate={true} />
             )}
             <div className="profile-header__avatar-overlay">
               <Camera size={18} />
             </div>
-          </motion.div>
+          </motion.button>
 
           <input
             ref={pfpInputRef}

@@ -1,0 +1,232 @@
+/* ============================================
+   FORM BITS — fields, chips and option cards
+   Shared by the sign-up page and Profile → Settings
+   ============================================ */
+
+/* ── Fields ── */
+.su-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.su-field__label {
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.su-field__hint {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.su-field__error {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--red);
+}
+
+.su-input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.su-input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent);
+}
+
+.su-input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.su-input--area {
+  resize: vertical;
+  min-height: 84px;
+  line-height: 1.5;
+}
+
+.su-password {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.su-password .su-input {
+  padding-right: 44px;
+}
+
+.su-password .signin-card__peek {
+  position: absolute;
+  right: 12px;
+}
+
+/* ── Choices ── */
+.su-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.su-choices__hint {
+  margin-top: -4px;
+}
+
+.su-choices__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.su-choices__list--card {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Real inputs, visually hidden; the label is the button */
+.su-chip input,
+.su-card input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.su-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.su-chip:hover {
+  border-color: var(--border);
+}
+
+.su-chip.is-on {
+  border-color: var(--border);
+  background: var(--yellow);
+  color: #111111;
+  box-shadow: 2px 2px 0 var(--border);
+}
+
+.su-chip__tick {
+  display: none;
+}
+
+.su-chip.is-on .su-chip__tick {
+  display: block;
+}
+
+.su-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out), translate var(--duration-fast) var(--ease-out);
+}
+
+.su-card:hover {
+  border-color: var(--border);
+}
+
+.su-card.is-on {
+  border-color: var(--border);
+  background: var(--pink);
+  color: #111111;
+  box-shadow: 3px 3px 0 var(--border);
+  translate: -1px -1px;
+}
+
+.su-card__emoji {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.su-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.su-card__label {
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.su-card__hint {
+  font-size: var(--text-xs);
+  opacity: 0.75;
+}
+
+.su-chip:has(input:focus-visible),
+.su-card:has(input:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.su-choices--error .su-chip:not(.is-on),
+.su-choices--error .su-card:not(.is-on) {
+  border-color: var(--red);
+}
+
+.su-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--text-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.su-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--pink);
+}
+
+@media (max-width: 600px) {
+  .su-choices__list--card {
+    grid-template-columns: 1fr;
+  }
+
+  .su-card {
+    flex-direction: row;
+    align-items: center;
+  }
+}

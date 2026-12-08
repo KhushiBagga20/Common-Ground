@@ -1,6 +1,5 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useTheme } from '../../hooks/useTheme';
 import './InteractiveCheckerboard.css';
 
 /* ---------------------------------------------------------------
@@ -29,7 +28,6 @@ export default function InteractiveCheckerboard() {
   const gridRef   = useRef(null);
   const rafRef    = useRef(null);
   const cursorRef = useRef({ x: -9999, y: -9999 });
-  const { theme } = useTheme();
 
   /* Stable tile data — computed once */
   const [tiles] = useState(() => {
@@ -100,13 +98,6 @@ export default function InteractiveCheckerboard() {
   const handleMouseMove = useCallback((e) => {
     cursorRef.current.x = e.clientX;
     cursorRef.current.y = e.clientY;
-    if (!rafRef.current) {
-      rafRef.current = requestAnimationFrame(updateProximity);
-    }
-  }, [updateProximity]);
-
-  const handleMouseLeave = useCallback(() => {
-    cursorRef.current = { x: -9999, y: -9999 };
     if (!rafRef.current) {
       rafRef.current = requestAnimationFrame(updateProximity);
     }

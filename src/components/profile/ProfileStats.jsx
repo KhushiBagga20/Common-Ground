@@ -94,8 +94,8 @@ const STAT_CONFIGS = [
     doodle: <DoodleSunflower size={17} />,
   },
   {
-    label: 'Connections',
-    key: 'connections',
+    label: 'Following',
+    key: 'following',
     color: '#6ED8A4',
     bgColor: '#E0FAE9',
     tint: '#E0FAE9',
@@ -110,8 +110,8 @@ const STAT_CONFIGS = [
     doodle: <DoodleStar color="#93BCFF" size={16} />,
   },
   {
-    label: 'Badges',
-    key: 'badges',
+    label: 'Posts',
+    key: 'posts',
     color: '#C9AEFF',
     bgColor: '#F0EAFF',
     tint: '#FFCCAA',
