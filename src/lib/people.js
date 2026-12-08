@@ -1,29 +1,8 @@
-import { useSyncExternalStore } from 'react';
-
-/* Which person's card is open — openPerson() from anywhere, <PersonDialog /> shows it */
-const listeners = new Set();
-let current = null;
-
-function emit() {
-  listeners.forEach(listener => listener());
-}
-
-/** Open someone's card. `person` needs an id; any other fields show while the rest loads. */
-export function openPerson(person) {
-  current = person?.id ? person : null;
-  emit();
-}
-
-export function closePerson() {
-  current = null;
-  emit();
-}
-
-function subscribe(listener) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function useOpenPerson() {
-  return useSyncExternalStore(subscribe, () => current);
+/**
+ * Where someone's profile lives: yours at /profile, everyone else's at /people/:id.
+ * `me` is your author id (useAppData().me). null when there's no one to link to.
+ */
+export function profilePath(id, me) {
+  if (!id) return null;
+  return id === me ? '/profile' : `/people/${encodeURIComponent(id)}`;
 }

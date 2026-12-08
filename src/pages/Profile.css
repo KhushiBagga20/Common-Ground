@@ -410,6 +410,13 @@
   box-shadow: 2px 2px 0 var(--profile-shadow-offset);
 }
 
+/* Someone else's picture: nothing to click */
+.profile-header__avatar-wrapper--static,
+.profile-header__avatar-wrapper--static:active {
+  cursor: default;
+  box-shadow: 4px 4px 0 var(--profile-shadow-offset);
+}
+
 /* It's a button: drop the browser's button look */
 button.profile-header__avatar-wrapper {
   padding: 0;
@@ -463,28 +470,6 @@ button.profile-header__avatar-wrapper {
   align-items: center;
   gap: var(--space-sm);
   z-index: 5;
-}
-
-.profile-header__settings-btn {
-  width: 38px;
-  height: 38px;
-  border: 2px solid var(--profile-card-border);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--profile-card-bg);
-  color: var(--text);
-  box-shadow: 3px 3px 0 var(--profile-shadow-offset);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-normal) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
-}
-
-.profile-header__settings-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
 }
 
 /* Profile details */
@@ -906,6 +891,21 @@ button.profile-header__avatar-wrapper {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: var(--space-md);
+}
+
+/* "You too" on someone else's hobbies you share */
+.profile-hobby-card__shared {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  align-self: flex-start;
+  margin-bottom: 4px;
+  padding: 2px 7px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--green);
+  color: var(--ink);
+  font-size: 9px;
 }
 
 .profile-hobby-card {
@@ -1610,6 +1610,65 @@ button.profile-header__avatar-wrapper {
   gap: var(--space-sm);
 }
 
+/* ── Settings: delete account ── */
+.delete-account {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  width: 100%;
+}
+
+.delete-account__title {
+  color: var(--danger-text);
+}
+
+.delete-account__text {
+  max-width: 52ch;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.delete-account__field {
+  width: min(360px, 100%);
+}
+
+.delete-account__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+/* Red, but dark enough to read: the plain --red is too light for small text on white */
+.profile-settings__section {
+  --danger-text: color-mix(in srgb, var(--red) 68%, #000);
+}
+
+[data-theme="dark"] .profile-settings__section {
+  --danger-text: var(--red);
+}
+
+.page-canvas .cg-btn.delete-account__btn {
+  color: var(--danger-text);
+  border-color: currentColor;
+}
+
+.page-canvas .cg-btn.delete-account__btn--go {
+  background: var(--red);
+  border-color: var(--border);
+  color: #111;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.page-canvas .cg-btn.delete-account__btn--go:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--border);
+}
+
+.page-canvas .cg-btn.delete-account__btn--go:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .password-section__saved {
   font-weight: 600;
   color: var(--green);
@@ -1689,6 +1748,12 @@ button.profile-header__avatar-wrapper {
   padding: var(--space-md);
   border-radius: var(--radius-lg);
   background: var(--card-bg);
+}
+
+/* Community cards are buttons: keep the card's left-aligned text */
+button.profile-community {
+  align-items: flex-start;
+  text-align: left;
 }
 
 .profile-community__bar {

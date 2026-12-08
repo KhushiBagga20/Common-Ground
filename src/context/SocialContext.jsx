@@ -4,6 +4,7 @@ import { toast } from '../lib/toast';
 import { useAuth } from './AuthContext';
 import { useAppData } from './AppDataContext';
 import { notificationText } from '../lib/format';
+import { publicProfileFromRow } from '../data/profileData';
 
 /* ============================================================
    SOCIAL — people, follows and notifications.
@@ -15,6 +16,9 @@ import { notificationText } from '../lib/format';
 const SocialContext = createContext(null);
 
 const PERSON_COLUMNS = 'id, name, role, bio, location, avatar_url, interests';
+const PROFILE_PAGE_COLUMNS = 'id, name, role, bio, location, website, avatar_url, interests, details, created_at';
+// Account ids are uuids; sample authors (u1, u2…) aren't accounts, so don't ask the database about them
+const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOTIFICATION_COLUMNS =
   'id, type, post_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(id, name, avatar_url), post:posts(id, title, community_id)';
 
@@ -146,16 +150,28 @@ export function SocialProvider({ children }) {
     return data.filter(r => r.person).map(r => fromPersonRow(r.person));
   }, [available]);
 
-  /** One person's profile plus their follower/following counts */
+  /**
+   * Someone's public profile for their profile page: the profile itself, follower and
+   * following counts, and the communities they've joined. null when there's no such
+   * account; throws if the database can't be reached.
+   */
   const fetchPerson = useCallback(async (id) => {
-    if (!available) return null;
-    const [p, followers, followingCount] = await Promise.all([
-      supabase.from('profiles').select(PERSON_COLUMNS).eq('id', id).maybeSingle(),
+    if (!available || !ACCOUNT_ID.test(id)) return null;
+    const [p, followers, followingCount, memberships] = await Promise.all([
+      supabase.from('profiles').select(PROFILE_PAGE_COLUMNS).eq('id', id).maybeSingle(),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', id),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', id),
+      supabase.from('community_members').select('community_id').eq('user_id', id),
     ]);
+    const failed = p.error || followers.error || followingCount.error || memberships.error;
+    if (failed) throw new Error(failed.message);
     if (!p.data) return null;
-    return { ...fromPersonRow(p.data), followers: followers.count ?? 0, following: followingCount.count ?? 0 };
+    return {
+      ...publicProfileFromRow(p.data),
+      followers: followers.count ?? 0,
+      following: followingCount.count ?? 0,
+      communityIds: memberships.data.map(r => r.community_id),
+    };
   }, [available]);
 
   /** The people you follow */

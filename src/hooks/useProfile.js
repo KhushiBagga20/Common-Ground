@@ -72,7 +72,7 @@ function avatarPath(url) {
 /**
  * Your editable profile. Signed in: your row in Supabase.
  * Otherwise (demo mode): kept in this browser.
- * Returns { profile, updateProfile, uploadImage, loading }.
+ * Returns { profile, updateProfile, uploadImage, loading, loadError, retry }.
  */
 export function useProfile() {
   const { configured, user } = useAuth();
@@ -80,6 +80,9 @@ export function useProfile() {
   const signedIn = configured && userId;
   const [remote, setRemote] = useState(null);
   const [local, setLocal] = useState(readLocalProfile);
+  // Set when your profile couldn't be fetched; retry() asks again
+  const [loadError, setLoadError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   // Saves merge onto the latest loaded profile, not a stale render's copy
   const remoteRef = useRef(null);
 
@@ -93,14 +96,19 @@ export function useProfile() {
     supabase.from('profiles').select('*').eq('id', userId).single().then(({ data, error }) => {
       if (cancelled) return;
       if (error) {
-        toast({ title: "Couldn't load your profile", body: error.message, tone: 'red' });
+        setLoadError(error);
         return;
       }
       remoteRef.current = fromRow(data);
       setRemote(remoteRef.current);
     });
     return () => { cancelled = true; };
-  }, [signedIn, userId]);
+  }, [signedIn, userId, attempt]);
+
+  const retry = useCallback(() => {
+    setLoadError(null);
+    setAttempt(a => a + 1);
+  }, []);
 
   const updateProfile = useCallback(async (fields) => {
     if (!signedIn) {
@@ -152,6 +160,8 @@ export function useProfile() {
     profile: signedIn ? remote : local,
     updateProfile,
     uploadImage,
-    loading: Boolean(signedIn && !remote),
+    loading: Boolean(signedIn && !remote && !loadError),
+    loadError: signedIn && !remote ? loadError : null,
+    retry,
   };
 }

@@ -18,3 +18,23 @@ export function newProfile(name = 'Explorer', createdAt = new Date()) {
     cover: null,
   };
 }
+
+/**
+ * Someone else's profile from their row in the profiles table. Takes only the
+ * fields a profile page shows, so nothing else stored in `details` leaks in.
+ */
+export function publicProfileFromRow(row) {
+  const cover = row.details?.cover;
+  const validCover = cover && (cover.type === 'gradient' || cover.type === 'image') && typeof cover.value === 'string';
+  return {
+    ...newProfile(row.name || 'Someone', row.created_at),
+    id: row.id,
+    role: row.role ?? '',
+    bio: row.bio ?? '',
+    location: row.location ?? '',
+    website: row.website ?? '',
+    avatarUrl: row.avatar_url ?? null,
+    cover: validCover ? { type: cover.type, value: cover.value } : null,
+    interests: row.interests ?? [],
+  };
+}

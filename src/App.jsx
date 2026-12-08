@@ -9,7 +9,6 @@ import ChannelCurtain from './components/layout/ChannelCurtain';
 import Toasts from './components/common/Toasts';
 import Confetti from './components/common/Confetti';
 import SignInDialog from './components/auth/SignInDialog';
-import PersonDialog from './components/people/PersonDialog';
 import Landing from './pages/Landing';
 import Ground from './pages/Ground';
 import Explore from './pages/Explore';
@@ -17,6 +16,7 @@ import Events from './pages/Events';
 import Community from './pages/Community';
 import CreatePost from './pages/CreatePost';
 import Profile from './pages/Profile';
+import Person from './pages/Person';
 import Discover from './pages/Discover';
 import SignUp from './pages/SignUp';
 import LogIn from './pages/LogIn';
@@ -44,6 +44,7 @@ export default function App() {
                   <Route path="/community/:id" element={<Community />} />
                   <Route path="/create" element={<CreatePost />} />
                   <Route path="/profile" element={<Profile />} />
+                  <Route path="/people/:id" element={<Person />} />
                   <Route path="/signup" element={<SignUp />} />
                   <Route path="/login" element={<LogIn />} />
                   <Route path="*" element={<NotFound />} />
@@ -53,7 +54,6 @@ export default function App() {
               <Confetti />
               <Toasts />
               <SignInDialog />
-              <PersonDialog />
             </BrowserRouter>
           </SocialProvider>
         </AppDataProvider>

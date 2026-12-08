@@ -1,0 +1,73 @@
+/* ============================================
+   PERSON — someone else's profile (/people/:id).
+   Built from the Profile page's pieces; these
+   are only the bits that page doesn't have.
+   ============================================ */
+
+/* Back, above the header */
+.person-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--space-md);
+  padding: 7px 15px 7px 11px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  box-shadow: 3px 3px 0 var(--border);
+  transition: translate 0.4s var(--ease-press), box-shadow 0.4s var(--ease-press);
+}
+
+.person-back:hover {
+  translate: -1px -1px;
+  box-shadow: 4px 4px 0 var(--border);
+}
+
+.person-back:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--border);
+  transition-duration: 0.06s;
+}
+
+/* You & them */
+.person-common__group + .person-common__group {
+  margin-top: var(--space-md);
+}
+
+.person-common__label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.person-common__none {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.person-tag--link {
+  display: inline-block;
+  border-color: var(--border);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.person-tag--link:hover {
+  background: var(--border-light);
+}
+
+/* Loading, not found, couldn't load */
+.person-message {
+  gap: var(--space-md);
+  text-align: center;
+}
+
+.person-message__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 1;
+  text-transform: uppercase;
+}

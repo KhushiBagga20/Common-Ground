@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
 import { useSocial } from '../../context/SocialContext';
 import { notificationText, timeAgo } from '../../lib/format';
-import { openPerson } from '../../lib/people';
+import { profilePath } from '../../lib/people';
 import PersonAvatar from './PersonAvatar';
 import './People.css';
 
@@ -55,7 +55,7 @@ export default function NotificationBell({ className = '' }) {
 
   const go = (n) => {
     setOpen(false);
-    if (n.type === 'follow' && n.actor) openPerson(n.actor);
+    if (n.type === 'follow' && n.actor) navigate(profilePath(n.actor.id, user?.id));
     else if (n.post?.communityId) navigate(`/community/${n.post.communityId}`);
   };
 

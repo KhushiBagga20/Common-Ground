@@ -54,7 +54,7 @@ flowchart LR
 
 ## 🗺️ Pages & Routes
 
-CommonGround has **10 pages**, each with its own responsive CSS:
+CommonGround has **11 pages**, each with its own responsive CSS:
 
 | Route | Page | What It Does |
 |:------|:-----|:-------------|
@@ -65,7 +65,8 @@ CommonGround has **10 pages**, each with its own responsive CSS:
 | `/community/:id` | **Community** | Community hub — posts with replies, the people who've joined, related hobbies |
 | `/events` | **Events** | Browse, filter, and RSVP to upcoming workshops, meetups, and online events |
 | `/create` | **Create Post** | Discussions, questions, ideas and projects with a photo/video, poll, event or link |
-| `/profile` | **Profile** | Your picture, cover, bio, hobbies, communities, posts, saved posts, the people you follow, and settings (your private sign-up details and password) |
+| `/profile` | **Profile** | Your picture, cover, bio, hobbies, communities, posts, saved posts, the people you follow, and settings (your private sign-up details, password, log out and delete account) |
+| `/people/:id` | **Person** | Anyone else's profile: their hobbies (with the ones you share marked), posts, communities, follower counts, what you have in common, and a Follow button. Opens when you click a name or picture anywhere in the app |
 | `/signup` | **Sign up** | Four quick steps: name, age, email and password; hobbies; workshops and when you're free; what you're looking for, city and a short intro |
 | `/login` | **Log in** | Email and password, or an emailed sign-in link if you've forgotten it |
 
@@ -101,7 +102,7 @@ Full theme support via `[data-theme]` attribute with CSS custom properties. Pers
 Doodles, sunflowers, smileys, stickers and a Caveat handwritten font layer — all on top of a Swiss-clean grid structure.
 
 ### 💬 Replies, Saves, Follows & Live Notifications
-Reply to any post, bookmark posts for later, follow people who share your hobbies, and get a notification (with a toast) the moment someone replies, likes your post or follows you.
+Reply to any post, bookmark posts for later, click anyone's name or picture to see their profile, follow people who share your hobbies, and get a notification (with a toast) the moment someone replies, likes your post or follows you.
 
 ### 🪪 Real Accounts
 Sign up in four short steps (name, age, hobbies, workshops, when you're free, what you're after) and it all lands in your profile. Your age and event preferences stay private to you; edit them any time in Settings.
@@ -172,7 +173,7 @@ graph TB
         Layout["Layout: Navbar, Footer, PageCanvas, ChannelCurtain"]
         Common["Common: Button, InterestTag, Sunflower, Ticker, Toasts..."]
         Feed["Feed: PostCard, Replies"]
-        People["People: PersonRow, PersonDialog, FollowButton, NotificationBell"]
+        People["People: PersonRow, FollowButton, NotificationBell"]
         ProfileC["Profile: ProfileHeader, ProfileStats, ConnectionsCard..."]
         DiscoverC["Discover: HobbyCard (drag, flick, fly-out)"]
     end
@@ -236,15 +237,15 @@ common-ground/
     │   ├── landing/                # Landing page sections
     │   ├── layout/                 # Navbar dock, Footer, PageCanvas, ScrollToTop, ChannelCurtain
     │   ├── people/
-    │   │   ├── PersonRow.jsx       # A person in a list, with Follow
-    │   │   ├── PersonDialog.jsx    # Someone's card: bio, hobbies, followers, Follow
+    │   │   ├── PersonRow.jsx       # A person in a list, with Follow; opens their profile
     │   │   ├── PeopleLikeYou.jsx   # People who share your hobbies
     │   │   ├── FollowButton.jsx
     │   │   ├── PersonAvatar.jsx
     │   │   └── NotificationBell.jsx # Unread badge + live notifications panel
     │   └── profile/                # ProfileHeader, ProfileStats, ProfileTabs, HobbiesCard,
+    │                               # PostsCard, CommunitiesCard (shared with Person),
     │                               # ConnectionsCard, ShareVibeCard, ProfileCompletionCard,
-    │                               # MemberDetails, PasswordSection (Settings)
+    │                               # MemberDetails, PasswordSection, DeleteAccount (Settings)
     │
     ├── context/
     │   ├── AuthContext.jsx         # Session, sign up, log in, password, log-in dialog
@@ -267,7 +268,7 @@ common-ground/
     ├── lib/                        # supabase client, toast, format, images, celebrate…
     │
     └── pages/                      # 📄 Landing, Discover, Ground, Explore, Community,
-                                    #    Events, CreatePost, Profile, SignUp, LogIn, NotFound
+                                    #    Events, CreatePost, Profile, Person, SignUp, LogIn, NotFound
 ```
 
 ---
@@ -400,7 +401,7 @@ The app runs in **demo mode** out of the box: sample data, with your joins, like
 3. **Set up sign-up.** Under Authentication → URL Configuration, set the Site URL to your deployed URL and add `http://localhost:5173/**` and `https://<your-site>/**` to Redirect URLs, so email links come back to the app. Then choose how new accounts start:
    - **Straight in:** Authentication → Sign In / Providers → Email → turn off **Confirm email**. Sign-up logs people in immediately.
    - **Confirm by email:** leave it on, and add your own SMTP under Authentication → Emails. Supabase's built-in email only reaches your project's team and sends a few an hour.
-4. **Add your keys.** Copy `.env.example` to `.env.local` and fill in the project URL and anon key from Project Settings → API. Restart `npm run dev`. On Vercel, add the same two variables under Project Settings → Environment Variables.
+4. **Add your keys.** Copy `.env.example` to `.env.local` and fill in the project URL and anon key from Project Settings → API. Restart `npm run dev`. On Vercel, add the same two variables under Project Settings → Environment Variables, then redeploy: Vite bakes them in at build time, so a deploy made before they existed stays in demo mode. [`vercel.json`](vercel.json) sends every path to the app, so links like `/profile` and email sign-in links work on a fresh load.
 
 | What | Where it lives |
 |:-----|:---------------|
@@ -411,6 +412,8 @@ The app runs in **demo mode** out of the box: sample data, with your joins, like
 | Likes, saves, RSVPs | `post_likes`, `saved_posts`, `event_rsvps` — only you can see or change yours |
 | Notifications | `notifications` — written by the database when someone replies, likes or follows; only you can read yours |
 | Pictures | public Storage buckets `post-media` and `avatars`, under your user id |
+
+Deleting your account (Profile → Settings) removes your pictures from Storage, then calls `delete_my_account()`, which deletes your login and, with it, everything above that's yours.
 
 Member, post, like, reply and interested counts start at zero and are kept by database triggers. Row-level security means people can only write their own rows. New posts, replies, count changes and your notifications arrive live over Supabase Realtime.
 

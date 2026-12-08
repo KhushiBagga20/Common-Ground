@@ -3,21 +3,31 @@ import { Send, Trash2 } from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../hooks/useProfile';
+import { Link } from 'react-router-dom';
 import { timeAgo, initial, avatarColor } from '../../lib/format';
+import { profilePath } from '../../lib/people';
 
 const MAX_REPLY = 2000;
 
-function Reply({ reply, mine, onDelete }) {
+function Reply({ reply, mine, me, onDelete }) {
   const [confirming, setConfirming] = useState(false);
   const name = mine ? 'You' : reply.authorName || 'Someone';
+  const path = profilePath(reply.authorId, me);
+  const avatar = reply.authorAvatar ? <img src={reply.authorAvatar} alt="" /> : initial(name);
+  const avatarStyle = { background: avatarColor(reply.authorId ?? name) };
   return (
     <li className="post-reply">
-      <span className="post-reply__avatar" style={{ background: avatarColor(reply.authorId ?? name) }} aria-hidden="true">
-        {reply.authorAvatar ? <img src={reply.authorAvatar} alt="" /> : initial(name)}
-      </span>
+      {path ? (
+        // The name is the same link, so keyboards and screen readers skip this one
+        <Link to={path} className="post-reply__avatar" style={avatarStyle} tabIndex={-1} aria-hidden="true">{avatar}</Link>
+      ) : (
+        <span className="post-reply__avatar" style={avatarStyle} aria-hidden="true">{avatar}</span>
+      )}
       <div className="post-reply__main">
         <div className="post-reply__head">
-          <span className="post-reply__author">{name}</span>
+          {path
+            ? <Link to={path} className="post-reply__author">{name}</Link>
+            : <span className="post-reply__author">{name}</span>}
           <span className="text-muted">{timeAgo(reply.createdAt)}</span>
           {mine && (
             <span className="post-reply__owner">
@@ -93,7 +103,7 @@ export default function Replies({ post, id }) {
         <p className="post-replies__note text-muted">No replies yet. Say something nice 🌻</p>
       ) : (
         <ul className="post-replies__list">
-          {replies.map(r => <Reply key={r.id} reply={r} mine={Boolean(me) && r.authorId === me} onDelete={remove} />)}
+          {replies.map(r => <Reply key={r.id} reply={r} mine={Boolean(me) && r.authorId === me} me={me} onDelete={remove} />)}
         </ul>
       )}
 
