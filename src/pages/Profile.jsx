@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bookmark, Lock, LogIn, LogOut, PenLine, RotateCcw, UserPlus } from 'lucide-react';
+import { Bookmark, Calendar, Lock, LogIn, LogOut, PenLine, Plus, UserPlus } from 'lucide-react';
 import Lenis from 'lenis';
 
 // Layout & Common Components
@@ -29,8 +29,7 @@ import DeleteAccount from '../components/profile/DeleteAccount';
 import { useAppData } from '../context/AppDataContext';
 import { useAuth } from '../context/AuthContext';
 import { useProfile } from '../hooks/useProfile';
-import { authMessage } from '../lib/authErrors';
-import { toast } from '../lib/toast';
+import { getMyEvents, useAllEvents } from '../services/eventService';
 
 // Animation Variants
 import { staggerContainer, staggerItem } from '../animations/variants';
@@ -41,10 +40,12 @@ import './Profile.css';
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { profile, updateProfile, uploadImage, loading, loadError, retry } = useProfile();
-  const { interests, getHobby, joinedCommunities, goingEvents, interestedEvents, myPosts, savedPosts } = useAppData();
+  const { profile, updateProfile, uploadImage, loading } = useProfile();
+  const { interests, getHobby, joinedCommunities, goingEvents, interestedEvents, myPosts, savedPosts, me } = useAppData();
   const { configured, user, openSignIn, signOut } = useAuth();
   const { available: socialOn, following } = useSocial();
+  const allStoreEvents = useAllEvents();
+  const myHostedEvents = useMemo(() => getMyEvents(me, allStoreEvents), [allStoreEvents, me]);
   const [activeTab, setActiveTab] = useState('about');
 
   const handleLogOut = async () => {
@@ -327,7 +328,16 @@ export default function Profile() {
 
             {/* Header section — keyed so its edit form picks up a freshly loaded profile */}
             <motion.section variants={staggerItem}>
-              <ProfileHeader key={profile.id ?? 'local'} data={profile} onUpdate={updateProfile} onUpload={uploadImage} />
+              <ProfileHeader
+                key={profile.id ?? 'local'}
+                data={profile}
+                onUpdate={updateProfile}
+                onUpload={uploadImage}
+                onOpenSettings={() => {
+                  setActiveTab('settings');
+                  document.getElementById('profile-tabs-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              />
             </motion.section>
 
             {/* Stats section */}
@@ -336,7 +346,7 @@ export default function Profile() {
             </motion.section>
 
             {/* Navigation Tabs */}
-            <motion.section variants={staggerItem}>
+            <motion.section id="profile-tabs-anchor" variants={staggerItem}>
               <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
             </motion.section>
 
@@ -350,6 +360,26 @@ export default function Profile() {
 
           {/* Right Sidebar Column */}
           <aside className="profile-grid__right">
+            <motion.div variants={staggerItem}>
+              <div className="profile-card" style={{ padding: 'var(--space-lg)' }}>
+                <div className="profile-card__header" style={{ marginBottom: 'var(--space-md)', paddingBottom: 'var(--space-sm)' }}>
+                  <h3 className="profile-card__title" style={{ fontSize: '1.35rem' }}>Hosted Events</h3>
+                  <span className="font-accent text-muted">{myHostedEvents.length} total</span>
+                </div>
+                <p className="text-muted" style={{ fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+                  Track approval status, rejection feedback, or submit a new community event.
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
+                  <Button size="sm" icon={<Calendar size={14} />} onClick={() => navigate('/profile/my-events')}>
+                    My Hosted Events
+                  </Button>
+                  <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => navigate('/events/create')}>
+                    Host Event
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+
             <motion.div variants={staggerItem}>
               <ShareVibeCard hobbies={hobbies} />
             </motion.div>

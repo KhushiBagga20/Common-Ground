@@ -8,7 +8,7 @@ import { changeChannel } from '../../lib/channel';
 import './Navbar.css';
 
 // Hide navbar on landing, discover and the sign-up / log-in pages (immersive pages)
-const HIDDEN_ROUTES = ['/', '/discover', '/signup', '/login'];
+const HIDDEN_ROUTES = ['/', '/discover', '/signup', '/login', '/admin/login'];
 
 const LINKS = [
   { to: '/ground', icon: Layers, label: 'Ground', accent: 'var(--yellow)' },
