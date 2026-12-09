@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
 import ScrollStack, { ScrollStackItem } from '../common/ScrollStack';
 import './HobbyPath.css';
@@ -44,7 +45,43 @@ const PATH_CARDS = [
   },
 ];
 
+// On a phone the stack's own small scroll box clips cards and traps the thumb,
+// so phones get the steps as a plain list instead
+const PHONE = '(max-width: 640px)';
+const watchPhone = (onChange) => {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+const isPhone = () => window.matchMedia(PHONE).matches;
+
+function CardBody({ card, i }) {
+  return (
+    <>
+      <div className="hobbypath__card-header">
+        <span className="hobbypath__card-badge" style={{ background: card.color }}>
+          {card.badge}
+        </span>
+        <span className="hobbypath__card-step-num font-accent">
+          0{i + 1} / 05
+        </span>
+      </div>
+      <h3 className="hobbypath__card-title">
+        {card.title}
+      </h3>
+      <p className="hobbypath__card-subtitle">
+        {card.subtitle}
+      </p>
+      <p className="hobbypath__card-desc">
+        {card.description}
+      </p>
+    </>
+  );
+}
+
 export default function HobbyPath() {
+  const phone = useSyncExternalStore(watchPhone, isPhone, () => false);
+
   return (
     <motion.section
       className="hobbypath"
@@ -65,42 +102,41 @@ export default function HobbyPath() {
           <span className="hobbypath__label">One Thing Leads To Another</span>
         </motion.div>
 
-        {/* ScrollStack Component */}
-        <div className="hobbypath__stack-container">
-          <ScrollStack
-            itemDistance={50}
-            itemScale={0.035}
-            itemStackDistance={24}
-            stackPosition="15%"
-            scaleEndPosition="8%"
-            baseScale={0.88}
-            rotationAmount={1}
-            blurAmount={1}
-          >
+        {phone ? (
+          <ol className="hobbypath__list">
             {PATH_CARDS.map((card, i) => (
-              <ScrollStackItem key={i}>
-                <div className="hobbypath__card-header">
-                  <span className="hobbypath__card-badge" style={{ background: card.color }}>
-                    {card.badge}
-                  </span>
-                  <span className="hobbypath__card-step-num font-accent">
-                    0{i + 1} / 05
-                  </span>
-                </div>
-
-                <h3 className="hobbypath__card-title">
-                  {card.title}
-                </h3>
-                <p className="hobbypath__card-subtitle">
-                  {card.subtitle}
-                </p>
-                <p className="hobbypath__card-desc">
-                  {card.description}
-                </p>
-              </ScrollStackItem>
+              <motion.li
+                key={card.badge}
+                className="hobbypath__list-card"
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <CardBody card={card} i={i} />
+              </motion.li>
             ))}
-          </ScrollStack>
-        </div>
+          </ol>
+        ) : (
+          <div className="hobbypath__stack-container">
+            <ScrollStack
+              itemDistance={50}
+              itemScale={0.035}
+              itemStackDistance={24}
+              stackPosition="15%"
+              scaleEndPosition="8%"
+              baseScale={0.88}
+              rotationAmount={1}
+              blurAmount={1}
+            >
+              {PATH_CARDS.map((card, i) => (
+                <ScrollStackItem key={card.badge}>
+                  <CardBody card={card} i={i} />
+                </ScrollStackItem>
+              ))}
+            </ScrollStack>
+          </div>
+        )}
       </div>
     </motion.section>
   );

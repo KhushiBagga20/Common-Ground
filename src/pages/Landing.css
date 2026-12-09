@@ -417,6 +417,12 @@
 }
 
 @media (max-width: 640px) {
+  /* On a phone these would float over the text below; let them scroll away with the hero */
+  .landing__theme-toggle,
+  .landing__auth {
+    position: absolute;
+  }
+
   .landing__hero {
     min-height: auto;
   }

@@ -340,7 +340,7 @@ export default function CreateEvent() {
                 id="ce-title"
                 type="text"
                 className={`ce-input ${errors.title ? 'ce-input--error' : ''}`}
-                placeholder="e.g., Sunset Sketching Walk at Sukhna Lake 🎨"
+                placeholder="e.g., Sunset Sketching Walk 🎨"
                 maxLength={120}
                 value={title}
                 onChange={(e) => { setTitle(e.target.value); clearError('title'); }}

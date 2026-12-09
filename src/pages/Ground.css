@@ -879,6 +879,11 @@
   font-family: var(--font-primary);
 }
 .g-hap__sub { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Let the text column shrink, and wrap rather than run past the box (titles keep one line on wider screens) */
+.g-hap__inner > div { min-width: 0; }
+@media (max-width: 576px) {
+  .g-hap__title, .g-hap__sub { white-space: normal; overflow-wrap: break-word; }
+}
 
 /* People Section */
 
@@ -946,7 +951,9 @@
 @media (max-width: 992px) {
   .g-hero { grid-template-columns: 1fr; }
 
-  .g-cols { grid-template-columns: 1fr; }
+  /* minmax(0, …) keeps one wide child from pushing the column past the screen edge */
+  .g-cols { grid-template-columns: minmax(0, 1fr); }
+  .g-feed-col, .g-side-col { min-width: 0; }
   .g-side-col { position: static; }
 
 }

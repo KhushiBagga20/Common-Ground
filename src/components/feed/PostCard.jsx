@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bookmark, Heart, MessageCircle, Trash2 } from 'lucide-react';
 import Ticker from '../common/Ticker';
@@ -55,7 +55,6 @@ function Attachments({ attachments }) {
  * showCommunity: show which community it was posted in (for mixed feeds).
  */
 export default function PostCard({ post, showCommunity = false, index = 0 }) {
-  const navigate = useNavigate();
   const { getCommunity, isLiked, toggleLike, isSaved, toggleSave, me, deletePost } = useAppData();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showReplies, setShowReplies] = useState(false);
@@ -99,9 +98,9 @@ export default function PostCard({ post, showCommunity = false, index = 0 }) {
           <span className="post-card__meta text-muted">
             {community && (
               <>
-                <button type="button" className="post-card__community" onClick={() => navigate(`/community/${community.id}`)}>
+                <Link to={`/community/${community.id}`} className="post-card__community">
                   {community.name}
-                </button>
+                </Link>
                 {' · '}
               </>
             )}

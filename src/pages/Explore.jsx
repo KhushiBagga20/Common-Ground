@@ -200,7 +200,7 @@ export default function Explore() {
             ref={searchRef}
             type="text"
             className="explore__search-input"
-            placeholder="Search hobbies, communities..."
+            placeholder="Find a hobby or community"
             aria-label="Search hobbies and communities"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -248,7 +248,12 @@ export default function Explore() {
                 <div className="explore__poster-art">
                   <HobbyArt hobby={hobby} className="explore__poster-img wiggle-on-hover" />
                 </div>
-                <h3 className="explore__poster-title display">{hobby.name}</h3>
+                <h3
+                  className="explore__poster-title display"
+                  style={{ '--len': Math.max(7, ...hobby.name.split(/\s+/).map(word => word.length)) }}
+                >
+                  {hobby.name}
+                </h3>
                 <p className="explore__poster-label">{hobby.description}</p>
               </motion.div>
             ))}

@@ -335,7 +335,7 @@ export default function SignUp() {
                   </Field>
                   <Field label="What do you do?" hint="Shown on your profile." id={`${uid}-role`}>
                     <input className="su-input" {...ids('role')} type="text" maxLength={120}
-                      value={form.role} onChange={setText('role')} placeholder="Design student, barista, retired teacher…" />
+                      value={form.role} onChange={setText('role')} placeholder="Student, barista, teacher…" />
                   </Field>
                 </div>
                 <Field label="Say hi" hint={`${280 - form.bio.length} characters left · shown on your profile`} id={`${uid}-bio`}>

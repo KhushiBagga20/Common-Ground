@@ -98,6 +98,7 @@
 /* Hobby posters — a solid swatch per hobby, halftone, cream label (v2 style) */
 .explore__poster {
   position: relative;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -165,6 +166,7 @@
   border: 1.5px solid var(--ink);
   border-radius: var(--radius-pill);
   background: var(--paper);
+  color: var(--ink); /* dark posters set light text, which would vanish on the cream pill */
 }
 
 .explore__poster-art {
@@ -196,6 +198,8 @@
 .explore__poster-title {
   margin: 0 14px 10px;
   font-size: clamp(1.9rem, 2.6vw, 2.4rem);
+  /* Shrink long names (--len = letters in the longest word) so no word is split across lines */
+  font-size: min(clamp(1.9rem, 2.6vw, 2.4rem), calc((100cqi - 28px) / var(--len, 8) * 1.6));
   overflow-wrap: anywhere;
 }
 

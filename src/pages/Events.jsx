@@ -536,7 +536,7 @@ export default function Events() {
                 id="events-search"
                 type="search"
                 className="events-search-input"
-                placeholder="Search for events, workshops, or interests..."
+                placeholder="Search events or workshops"
                 value={searchQuery}
                 onChange={e => {
                   setSearchQuery(e.target.value);

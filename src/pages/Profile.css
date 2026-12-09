@@ -964,6 +964,11 @@ button.profile-header__avatar-wrapper {
   border: 2px solid var(--profile-card-border);
   opacity: 0.10;
   pointer-events: none;
+  z-index: -1; /* behind the card's buttons and text, not over them */
+}
+
+.profile-card--sidebar {
+  isolation: isolate; /* keeps the blob above the card's own background */
 }
 
 /* ============================================
@@ -1876,4 +1881,60 @@ button.profile-community {
 
 .profile-community__meta {
   font-size: 10px;
+}
+
+/* ── Phones and small tablets: every stat and tab on screen at once ─────
+   (sideways-scrolling rows left the last card and tab cut off at the edge) */
+@media (max-width: 768px) {
+  .profile-stats {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    overflow: visible;
+    padding: 0 4px 4px 0; /* room for the cards' offset shadows */
+  }
+
+  /* Three across, then two wider ones */
+  .profile-stats__card {
+    grid-column: span 2;
+    min-width: 0;
+  }
+
+  .profile-stats__card:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+
+  .profile-tabs-wrapper {
+    overflow: visible;
+  }
+
+  .profile-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .profile-tabs__btn {
+    padding: var(--space-sm) var(--space-xs);
+    font-size: var(--text-xs);
+    text-align: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .profile-tabs {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .profile-tabs__btn {
+    border-radius: var(--radius-md);
+  }
+}
+
+/* The hobbies card's corner star would sit on the "Pick hobbies" link at phone padding */
+@media (max-width: 640px) {
+  .profile-card--hobbies::after {
+    display: none;
+  }
 }
