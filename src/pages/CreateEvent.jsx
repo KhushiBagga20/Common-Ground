@@ -14,6 +14,7 @@ import Smiley from '../components/common/Smiley';
 import Button from '../components/common/Button';
 import { categories, eventImages } from '../data/events';
 import { useAppData } from '../context/AppDataContext';
+import { useAuth } from '../context/AuthContext';
 import { useProfile } from '../hooks/useProfile';
 import { shrinkImage, blobToDataUrl } from '../lib/images';
 import { celebrate } from '../lib/celebrate';
@@ -64,6 +65,7 @@ export default function CreateEvent() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const { communities, me } = useAppData();
+  const { configured, user, openSignIn } = useAuth();
   const { profile } = useProfile();
 
   const [title, setTitle] = useState('');
@@ -163,42 +165,56 @@ export default function CreateEvent() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting || processingImage) return;
+    if (configured && !user) {
+      openSignIn('Sign in to submit an event for admin approval.');
+      return;
+    }
     if (!validate()) {
       toast({ title: 'Check the highlighted fields', body: 'Please fix the form errors before submitting.', tone: 'red' });
       return;
     }
 
+    const triggerEl = e.currentTarget;
     setSubmitting(true);
-    const created = createEvent({
-      title,
-      description,
-      category,
-      date,
-      startTime,
-      endTime,
-      locationType,
-      location,
-      meetingLink,
-      maxParticipants: Number(maxParticipants),
-      posterDataUrl: posterPreview?.dataUrl ?? null,
-      registrationLink: registrationLink.trim() || null,
-      communityId: selectedCommunity?.id ?? null,
-      communityName: selectedCommunity?.name ?? 'General Event',
-      hostId: me ?? 'me',
-      hostName: profile?.name ? `${profile.name} · CommonGround Member` : 'You · CommonGround Member',
-    });
+    try {
+      const created = await createEvent({
+        title,
+        description,
+        category,
+        date,
+        startTime,
+        endTime,
+        locationType,
+        location,
+        meetingLink,
+        maxParticipants: Number(maxParticipants),
+        posterDataUrl: posterPreview?.dataUrl ?? null,
+        registrationLink: registrationLink.trim() || null,
+        communityId: selectedCommunity?.id ?? null,
+        communityName: selectedCommunity?.name ?? 'General Event',
+        hostId: me ?? 'me',
+        hostName: profile?.name ? `${profile.name} · CommonGround Member` : 'You · CommonGround Member',
+      });
 
-    setSubmitting(false);
-    setSubmittedEvent(created);
-    celebrate(e.currentTarget, { count: 24 });
-    toast({
-      title: 'Event submitted for approval ✨',
-      body: 'An admin will review it before it appears on Events.',
-      tone: 'yellow',
-    });
+      setSubmittedEvent(created);
+      celebrate(triggerEl, { count: 24 });
+      toast({
+        title: 'Event submitted for approval ✨',
+        body: 'An admin will review it before it appears on Events.',
+        tone: 'yellow',
+      });
+    } catch (err) {
+      toast({
+        title: 'Could not submit event',
+        body: err?.message || 'Please check your details and try again.',
+        tone: 'red',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleResetForm = () => {
@@ -330,6 +346,31 @@ export default function CreateEvent() {
                 My Hosted Events →
               </button>
             </div>
+
+            {configured && !user && (
+              <div
+                role="status"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                  padding: '10px 14px',
+                  marginBottom: 'var(--space-md)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '2px solid var(--border)',
+                  background: 'color-mix(in srgb, var(--yellow) 26%, var(--surface))',
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 700,
+                }}
+              >
+                <span>Sign in with your CommonGround account to submit an event for admin approval.</span>
+                <Button size="sm" variant="primary" onClick={() => openSignIn('Sign in to submit an event.')}>
+                  Log in
+                </Button>
+              </div>
+            )}
 
             {/* Event Title */}
             <div className="ce-field">

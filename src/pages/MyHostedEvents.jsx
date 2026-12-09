@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  ArrowLeft, Calendar, Clock, MapPin, Wifi, Users, Plus,
+  ArrowLeft, Calendar, Clock, MapPin, Wifi, Users, Plus, Loader2, LogIn, RefreshCw, RotateCcw,
   CheckCircle2, XCircle, Hourglass, ExternalLink, Sparkles, AlertCircle, ArrowRight,
 } from 'lucide-react';
 import PageCanvas from '../components/layout/PageCanvas';
@@ -12,7 +12,8 @@ import StickerStack from '../components/common/StickerStack';
 import Button from '../components/common/Button';
 import Smiley from '../components/common/Smiley';
 import { useAppData } from '../context/AppDataContext';
-import { getMyEvents, useAllEvents } from '../services/eventService';
+import { useAuth } from '../context/AuthContext';
+import { useMyHostedEvents } from '../services/eventService';
 import { staggerContainer, staggerItem } from '../animations/variants';
 import './MyHostedEvents.css';
 
@@ -50,10 +51,9 @@ function formatSubmissionDate(iso) {
 export default function MyHostedEvents() {
   const navigate = useNavigate();
   const { me } = useAppData();
-  const allStoreEvents = useAllEvents();
+  const { configured, user, loading: authLoading, openSignIn } = useAuth();
+  const { events: myEvents, loading, error, refresh } = useMyHostedEvents(me, { strict: true });
   const [filter, setFilter] = useState('all');
-
-  const myEvents = useMemo(() => getMyEvents(me, allStoreEvents), [allStoreEvents, me]);
 
   const counts = useMemo(() => ({
     all: myEvents.length,
@@ -115,17 +115,56 @@ export default function MyHostedEvents() {
               ))}
             </div>
 
-            <Button
-              size="sm"
-              variant="secondary"
-              iconRight={<ArrowRight size={14} />}
-              onClick={() => navigate('/events')}
-            >
-              Browse Public Events
-            </Button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
+              {configured && user && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<RefreshCw size={13} className={loading ? 'mhe-spin' : ''} />}
+                  onClick={refresh}
+                  disabled={loading}
+                >
+                  {loading ? 'Refreshing…' : 'Refresh'}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                iconRight={<ArrowRight size={14} />}
+                onClick={() => navigate('/events')}
+              >
+                Browse Public Events
+              </Button>
+            </div>
           </div>
 
-          {filteredEvents.length === 0 ? (
+          {configured && (authLoading || loading) && myEvents.length === 0 ? (
+            <div className="mhe-empty" aria-live="polite">
+              <Loader2 size={32} className="mhe-spin" style={{ color: 'var(--blue)' }} />
+              <h3>Loading your hosted events…</h3>
+              <p className="text-muted">Checking your submissions and admin approval status.</p>
+            </div>
+          ) : configured && !user ? (
+            <div className="mhe-empty">
+              <Smiley size={48} mood="happy" />
+              <h3>Sign in to view your hosted events</h3>
+              <p className="text-muted">
+                Log in with your CommonGround account to track pending approvals and admin feedback.
+              </p>
+              <Button icon={<LogIn size={15} />} onClick={() => openSignIn('Log in to see your hosted events.')}>
+                Log In
+              </Button>
+            </div>
+          ) : error ? (
+            <div className="mhe-empty" role="alert">
+              <AlertCircle size={36} style={{ color: 'var(--red)' }} />
+              <h3>Couldn&apos;t load your hosted events</h3>
+              <p className="text-muted">{error.message}</p>
+              <Button size="sm" icon={<RotateCcw size={14} />} onClick={refresh}>
+                Try Again
+              </Button>
+            </div>
+          ) : filteredEvents.length === 0 ? (
             <div className="mhe-empty">
               <Smiley size={48} mood="happy" />
               <h3>{filter === 'all' ? 'No hosted events yet' : `No ${filter} events`}</h3>

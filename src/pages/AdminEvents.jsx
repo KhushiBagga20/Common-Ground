@@ -1,9 +1,10 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Calendar, Clock, MapPin, Wifi, Users, CheckCircle2, XCircle,
-  ExternalLink, Sparkles, ArrowRight, ShieldCheck, AlertCircle, LogOut,
+  AlertCircle, ArrowRight, Calendar, CheckCircle2, Clock, ExternalLink,
+  Loader2, LogOut, MapPin, RefreshCw, RotateCcw, Search, ShieldAlert,
+  ShieldCheck, Sparkles, Users, Wifi, XCircle,
 } from 'lucide-react';
 import PageCanvas from '../components/layout/PageCanvas';
 import PageHeader from '../components/common/PageHeader';
@@ -11,23 +12,25 @@ import KineticCheckerboard from '../components/common/KineticCheckerboard';
 import StickerStack from '../components/common/StickerStack';
 import Button from '../components/common/Button';
 import Smiley from '../components/common/Smiley';
-import {
-  useAllEvents,
-  getPendingEvents,
-  getEvents as getApprovedEvents,
-  getRejectedEvents,
-  getEventCounts,
-  approveEvent,
-  rejectEvent,
-} from '../services/eventService';
+import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
+import { authMessage } from '../lib/authErrors';
 import { celebrate } from '../lib/celebrate';
 import { toast } from '../lib/toast';
+import {
+  approveEvent,
+  checkIsAdmin,
+  fetchAdminEvents,
+  getApprovedEvents,
+  getEventCounts,
+  getPendingEvents,
+  getRejectedEvents,
+  rejectEvent,
+} from '../services/eventService';
 import { staggerContainer, staggerItem } from '../animations/variants';
 import './AdminEvents.css';
 
-const ADMIN_REVIEWER_KEY = 'cg-admin-reviewer-email';
-
-function formatSubmittedAt(iso) {
+function formatDateStamp(iso) {
   if (!iso) return 'Recently';
   try {
     return new Date(iso).toLocaleDateString('en-US', {
@@ -42,35 +45,127 @@ function formatSubmittedAt(iso) {
 
 export default function AdminEvents() {
   const navigate = useNavigate();
-  const allEvents = useAllEvents();
+  const { configured, user, loading: authLoading, signOut } = useAuth();
+  const previewRef = useRef(null);
+
+  // Backend authorization state: 'checking' | 'authorized' | 'forbidden' | 'error'
+  const [authState, setAuthState] = useState('checking');
+  const [authError, setAuthError] = useState('');
+  const [authAttempt, setAuthAttempt] = useState(0);
+
+  // Events queue state
+  const [events, setEvents] = useState([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsError, setEventsError] = useState('');
   const [activeTab, setActiveTab] = useState('pending');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
 
-  // Rejection dialog / inline prompt state
+  // Action states
+  const [moderatingId, setModeratingId] = useState(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  // Rejection modal state
   const [rejectTargetId, setRejectTargetId] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [rejectError, setRejectError] = useState('');
+  const [rejectSubmitting, setRejectSubmitting] = useState(false);
 
-  const reviewerEmail = useMemo(() => {
-    try {
-      return sessionStorage.getItem(ADMIN_REVIEWER_KEY) || 'Admin Reviewer';
-    } catch {
-      return 'Admin Reviewer';
+  // Verify admin authorization against Supabase backend
+  useEffect(() => {
+    if (!configured) {
+      setAuthState('error');
+      setAuthError('Supabase is not configured. Admin moderation requires a live Supabase backend.');
+      return;
     }
-  }, []);
+    if (authLoading) {
+      setAuthState('checking');
+      return;
+    }
+    if (!user) {
+      navigate('/admin/login', {
+        replace: true,
+        state: { message: 'Sign in with an authorized admin account to open Event Review.' },
+      });
+      return;
+    }
 
-  const counts = useMemo(() => getEventCounts(allEvents), [allEvents]);
-  const pendingEvents = useMemo(() => getPendingEvents(allEvents), [allEvents]);
-  const approvedEvents = useMemo(() => getApprovedEvents(allEvents), [allEvents]);
-  const rejectedEvents = useMemo(() => getRejectedEvents(allEvents), [allEvents]);
+    let cancelled = false;
+    setAuthState('checking');
+    setAuthError('');
+
+    checkIsAdmin()
+      .then((ok) => {
+        if (cancelled) return;
+        setAuthState(ok ? 'authorized' : 'forbidden');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setAuthState('error');
+        setAuthError(err?.message || 'Could not verify admin privileges.');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [configured, authLoading, user, authAttempt, navigate]);
+
+  const loadEvents = useCallback(async ({ silent = false } = {}) => {
+    if (!configured || authState !== 'authorized') return;
+    if (!silent) setEventsLoading(true);
+    setEventsError('');
+    try {
+      const rows = await fetchAdminEvents();
+      setEvents(rows);
+    } catch (err) {
+      setEventsError(err?.message || 'Failed to load events from Supabase.');
+    } finally {
+      if (!silent) setEventsLoading(false);
+    }
+  }, [configured, authState]);
+
+  useEffect(() => {
+    if (authState !== 'authorized') return;
+    loadEvents();
+
+    if (!supabase) return;
+    const channel = supabase
+      .channel('admin-events-queue')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, () => {
+        loadEvents({ silent: true });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [authState, loadEvents]);
+
+  const counts = useMemo(() => getEventCounts(events), [events]);
+  const pendingEvents = useMemo(() => getPendingEvents(events), [events]);
+  const approvedEvents = useMemo(() => getApprovedEvents(events), [events]);
+  const rejectedEvents = useMemo(() => getRejectedEvents(events), [events]);
 
   const tabEvents = useMemo(() => {
-    if (activeTab === 'pending') return pendingEvents;
-    if (activeTab === 'approved') return approvedEvents;
-    return rejectedEvents;
-  }, [activeTab, pendingEvents, approvedEvents, rejectedEvents]);
+    const base =
+      activeTab === 'pending'
+        ? pendingEvents
+        : activeTab === 'approved'
+          ? approvedEvents
+          : rejectedEvents;
 
-  // Keep a valid event selected for preview whenever tab or events change
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (e) =>
+        e.title?.toLowerCase().includes(q) ||
+        e.category?.toLowerCase().includes(q) ||
+        e.hostName?.toLowerCase().includes(q) ||
+        e.location?.toLowerCase().includes(q) ||
+        e.communityName?.toLowerCase().includes(q)
+    );
+  }, [activeTab, pendingEvents, approvedEvents, rejectedEvents, searchQuery]);
+
   useEffect(() => {
     if (tabEvents.length === 0) {
       setSelectedId(null);
@@ -82,24 +177,57 @@ export default function AdminEvents() {
   }, [tabEvents, selectedId]);
 
   const selectedEvent = useMemo(
-    () => allEvents.find((e) => e.id === selectedId) ?? null,
-    [allEvents, selectedId]
+    () => events.find((e) => e.id === selectedId) ?? null,
+    [events, selectedId]
   );
 
   const rejectTargetEvent = useMemo(
-    () => allEvents.find((e) => e.id === rejectTargetId) ?? null,
-    [allEvents, rejectTargetId]
+    () => events.find((e) => e.id === rejectTargetId) ?? null,
+    [events, rejectTargetId]
   );
 
-  const handleApprove = (eventId, el) => {
-    const updated = approveEvent(eventId);
-    if (!updated) return;
-    if (el) celebrate(el, { count: 16 });
-    toast({
-      title: 'Event approved & published 🎉',
-      body: `"${updated.title}" is now live on the Events page.`,
-      tone: 'green',
-    });
+  const handleSelectEvent = (id) => {
+    setSelectedId(id);
+    if (window.innerWidth <= 920) {
+      previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await signOut();
+      toast({ title: 'Logged out of Admin Portal', tone: 'ink' });
+      navigate('/admin/login', { replace: true });
+    } catch (err) {
+      toast({ title: "Couldn't log out", body: authMessage(err), tone: 'red' });
+      setLoggingOut(false);
+    }
+  };
+
+  const handleApprove = async (eventId, el) => {
+    if (moderatingId) return;
+    setModeratingId(eventId);
+    try {
+      const updated = await approveEvent(eventId, user?.id);
+      if (updated) {
+        setEvents((prev) => prev.map((evt) => (evt.id === eventId ? updated : evt)));
+      }
+      if (el) celebrate(el, { count: 16 });
+      toast({
+        title: 'Event approved & published 🎉',
+        body: `"${updated?.title || 'Event'}" is now live on the public Events page.`,
+        tone: 'green',
+      });
+    } catch (err) {
+      toast({
+        title: 'Approval failed',
+        body: err?.message || 'Could not approve this event. Check admin permissions.',
+        tone: 'red',
+      });
+    } finally {
+      setModeratingId(null);
+    }
   };
 
   const openRejectPrompt = (eventId) => {
@@ -109,27 +237,121 @@ export default function AdminEvents() {
   };
 
   const closeRejectPrompt = () => {
+    if (rejectSubmitting) return;
     setRejectTargetId(null);
     setRejectionReason('');
     setRejectError('');
   };
 
-  const handleConfirmReject = (e) => {
+  const handleConfirmReject = async (e) => {
     e.preventDefault();
-    if (!rejectionReason.trim()) {
-      setRejectError('Please provide a clear rejection reason for the event host.');
+    if (rejectSubmitting) return;
+    const reason = rejectionReason.trim();
+    if (!reason) {
+      setRejectError('A rejection reason is required so the host knows what to update.');
       return;
     }
-    const updated = rejectEvent(rejectTargetId, rejectionReason);
-    closeRejectPrompt();
-    if (updated) {
+
+    setRejectSubmitting(true);
+    setRejectError('');
+    try {
+      const updated = await rejectEvent(rejectTargetId, reason, user?.id);
+      if (updated) {
+        setEvents((prev) => prev.map((evt) => (evt.id === rejectTargetId ? updated : evt)));
+      }
+      setRejectTargetId(null);
+      setRejectionReason('');
       toast({
         title: 'Submission rejected',
-        body: 'The rejection reason is now visible to the host.',
+        body: 'The rejection reason is now visible in the host’s My Hosted Events page.',
         tone: 'red',
       });
+    } catch (err) {
+      setRejectError(err?.message || 'Could not reject this event. Check admin permissions.');
+    } finally {
+      setRejectSubmitting(false);
     }
   };
+
+  // Gate 1: Checking session / backend admin status
+  if (authState === 'checking' || authLoading) {
+    return (
+      <PageCanvas maxWidth="1240px">
+        <KineticCheckerboard tint="var(--purple)" />
+        <div className="ae-gate" aria-live="polite">
+          <Loader2 size={36} className="ae-spin" style={{ color: 'var(--blue)' }} />
+          <span className="mono-label">Verifying Admin Access…</span>
+          <p className="ae-gate__desc">
+            Checking your Supabase session and backend authorization before loading the moderation queue.
+          </p>
+        </div>
+      </PageCanvas>
+    );
+  }
+
+  // Gate 2: Authenticated user is NOT an admin (enforced by backend)
+  if (authState === 'forbidden') {
+    return (
+      <PageCanvas maxWidth="1240px">
+        <KineticCheckerboard tint="var(--purple)" />
+        <div className="ae-gate ae-gate--danger" role="alert">
+          <Smiley size={48} mood="neutral" />
+          <span className="ae-badge ae-badge--rejected">403 · Forbidden</span>
+          <h1 className="ae-gate__title">Admin Access Required</h1>
+          <p className="ae-gate__desc">
+            Signed in as <strong>{user?.email}</strong>, which does not have backend admin permissions to moderate events.
+          </p>
+          <div className="ae-gate__actions">
+            <Button
+              variant="primary"
+              icon={<LogOut size={15} />}
+              onClick={handleLogout}
+              disabled={loggingOut}
+            >
+              {loggingOut ? 'Signing out…' : 'Switch to Admin Account'}
+            </Button>
+            <Button variant="secondary" onClick={() => navigate('/events')}>
+              Back to Public Events
+            </Button>
+          </div>
+        </div>
+      </PageCanvas>
+    );
+  }
+
+  // Gate 3: Backend configuration / RPC error
+  if (authState === 'error') {
+    return (
+      <PageCanvas maxWidth="1240px">
+        <KineticCheckerboard tint="var(--purple)" />
+        <div className="ae-gate ae-gate--danger" role="alert">
+          <ShieldAlert size={40} style={{ color: 'var(--red)' }} />
+          <span className="ae-badge ae-badge--rejected">Backend Check Failed</span>
+          <h1 className="ae-gate__title">Unable to Verify Admin</h1>
+          <p className="ae-gate__desc">{authError}</p>
+          <div className="ae-gate__actions">
+            <Button
+              variant="primary"
+              icon={<RotateCcw size={15} />}
+              onClick={() => setAuthAttempt((n) => n + 1)}
+            >
+              Retry Check
+            </Button>
+            {user && (
+              <Button
+                variant="secondary"
+                icon={<LogOut size={15} />}
+                onClick={handleLogout}
+                disabled={loggingOut}
+              >
+                {loggingOut ? 'Logging out…' : 'Log Out'}
+              </Button>
+            )}
+          </div>
+        </div>
+      </PageCanvas>
+    );
+  }
 
   return (
     <PageCanvas maxWidth="1240px">
@@ -160,34 +382,42 @@ export default function AdminEvents() {
                 Reject &ldquo;{rejectTargetEvent.title}&rdquo;?
               </h2>
               <p className="ae-modal__sub">
-                Tell the host why this submission could not be approved so they can fix it and resubmit.
+                Explain why this event cannot be published yet. The host will see this reason in My Hosted Events.
               </p>
 
-              <form onSubmit={handleConfirmReject}>
+              <form onSubmit={handleConfirmReject} noValidate>
                 <label htmlFor="ae-reject-reason" className="ae-modal__label">
                   Rejection Reason <span style={{ color: 'var(--red)' }}>*</span>
                 </label>
                 <textarea
                   id="ae-reject-reason"
                   rows={4}
+                  maxLength={1000}
                   className={`ae-modal__textarea ${rejectError ? 'ae-modal__textarea--error' : ''}`}
-                  placeholder="e.g., Missing venue confirmation, unclear meeting link, or outside campus guidelines..."
+                  placeholder="e.g., Missing venue confirmation, invalid meeting link, or incomplete schedule details..."
                   value={rejectionReason}
                   onChange={(e) => {
                     setRejectionReason(e.target.value);
                     if (rejectError) setRejectError('');
                   }}
+                  disabled={rejectSubmitting}
                   autoFocus
                 />
                 {rejectError && <p className="ae-modal__error" role="alert">{rejectError}</p>}
 
                 <div className="ae-modal__actions">
-                  <Button variant="secondary" size="sm" onClick={closeRejectPrompt}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={closeRejectPrompt}
+                    disabled={rejectSubmitting}
+                  >
                     Cancel
                   </Button>
-                  <button type="submit" className="ae-btn-reject">
-                    <XCircle size={15} />
-                    Confirm Rejection
+                  <button type="submit" className="ae-btn-reject" disabled={rejectSubmitting}>
+                    {rejectSubmitting ? <Loader2 size={15} className="ae-spin" /> : <XCircle size={15} />}
+                    {rejectSubmitting ? 'Rejecting…' : 'Confirm Rejection'}
                   </button>
                 </div>
               </form>
@@ -202,7 +432,7 @@ export default function AdminEvents() {
           name="Admin"
           title="Event"
           highlight="review."
-          subtitle="Approve community events to publish them publicly, or send clear feedback when an event needs changes."
+          subtitle="Approve community event pitches to publish them publicly, or send a clear reason when an event needs changes."
           color="var(--blue)"
           highlightColor="var(--yellow)"
           pattern="grid"
@@ -213,8 +443,8 @@ export default function AdminEvents() {
           <button type="button" className="hero-btn hero-btn--light" onClick={() => navigate('/events')}>
             View Public Events <ArrowRight size={15} />
           </button>
-          <button type="button" className="hero-btn" onClick={() => navigate('/admin/login')}>
-            <LogOut size={14} /> Switch Reviewer ({reviewerEmail})
+          <button type="button" className="hero-btn" onClick={handleLogout} disabled={loggingOut}>
+            <LogOut size={14} /> {loggingOut ? 'Logging out…' : 'Log Out'}
           </button>
         </PageHeader>
 
@@ -245,10 +475,11 @@ export default function AdminEvents() {
               {[
                 { id: 'pending', label: 'Pending', count: counts.pending, dot: 'var(--yellow)' },
                 { id: 'approved', label: 'Approved', count: counts.approved, dot: 'var(--green)' },
-                { id: 'rejected', label: 'Rejected', count: counts.rejected, dot: 'var(--red)' },
+                { id: 'rejected', label: 'Rejected', count: counts.rejected, dot: 'var(--pink)' },
               ].map((tab) => (
                 <button
                   key={tab.id}
+                  type="button"
                   role="tab"
                   aria-selected={activeTab === tab.id}
                   className={`ae-tab ${activeTab === tab.id ? 'ae-tab--active' : ''}`}
@@ -261,20 +492,74 @@ export default function AdminEvents() {
               ))}
             </div>
 
-            <div className="ae-reviewer-pill">
-              <ShieldCheck size={14} />
-              <span>{reviewerEmail}</span>
+            <div className="ae-panel__controls">
+              <div className="ae-reviewer-pill" title={user?.email}>
+                <ShieldCheck size={14} style={{ color: 'var(--blue)' }} />
+                <span>{user?.email || 'Admin'}</span>
+              </div>
+              <button
+                type="button"
+                className="ae-refresh-btn"
+                onClick={() => loadEvents()}
+                disabled={eventsLoading}
+                aria-label="Refresh events"
+              >
+                <RefreshCw size={13} className={eventsLoading ? 'ae-spin' : ''} />
+                {eventsLoading ? 'Refreshing…' : 'Refresh'}
+              </button>
             </div>
           </div>
 
-          {tabEvents.length === 0 ? (
+          <div className="ae-search-row">
+            <div className="ae-search-wrap">
+              <span className="ae-search-icon" aria-hidden="true">
+                <Search size={15} />
+              </span>
+              <input
+                type="search"
+                className="ae-search-input"
+                placeholder={`Filter ${activeTab} events by title, host, category, or venue…`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Filter events"
+              />
+            </div>
+            <span className="ae-result-count mono-label">
+              Showing {tabEvents.length} {activeTab}
+            </span>
+          </div>
+
+          {eventsError && (
+            <div className="ae-error-banner" role="alert">
+              <div className="ae-error-banner__msg">
+                <AlertCircle size={16} />
+                <span>{eventsError}</span>
+              </div>
+              <Button size="sm" variant="secondary" icon={<RotateCcw size={13} />} onClick={() => loadEvents()}>
+                Retry
+              </Button>
+            </div>
+          )}
+
+          {eventsLoading && events.length === 0 ? (
+            <div className="ae-loading" aria-live="polite">
+              <Loader2 size={32} className="ae-spin" style={{ color: 'var(--blue)' }} />
+              <span className="mono-label">Loading event submissions…</span>
+            </div>
+          ) : tabEvents.length === 0 ? (
             <div className="ae-empty">
               <Smiley size={48} mood="happy" />
-              <h3>No {activeTab} submissions</h3>
+              <h3>
+                {searchQuery.trim()
+                  ? `No ${activeTab} events match "${searchQuery.trim()}"`
+                  : `No ${activeTab} submissions`}
+              </h3>
               <p className="text-muted">
-                {activeTab === 'pending'
-                  ? 'All caught up! New submissions from hosts will show up here for approval.'
-                  : `There are currently no ${activeTab} events in the queue.`}
+                {searchQuery.trim()
+                  ? 'Try clearing your search filter to see all events in this tab.'
+                  : activeTab === 'pending'
+                    ? 'All caught up! New submissions from hosts will appear here for review.'
+                    : `There are currently no ${activeTab} events.`}
               </p>
             </div>
           ) : (
@@ -284,11 +569,13 @@ export default function AdminEvents() {
                 {tabEvents.map((evt) => {
                   const isSelected = evt.id === selectedEvent?.id;
                   return (
-                    <article
+                    <button
+                      type="button"
                       key={evt.id}
                       role="listitem"
                       className={`ae-item sticker ${isSelected ? 'ae-item--selected' : ''}`}
-                      onClick={() => setSelectedId(evt.id)}
+                      onClick={() => handleSelectEvent(evt.id)}
+                      aria-current={isSelected ? 'true' : undefined}
                     >
                       <img src={evt.image} alt={evt.title} className="ae-item__thumb" />
                       <div className="ae-item__body">
@@ -298,19 +585,19 @@ export default function AdminEvents() {
                         </div>
                         <h3 className="ae-item__title">{evt.title}</h3>
                         <p className="ae-item__meta">
-                          <span>{evt.date}</span>
+                          <span>{evt.date || 'Date TBD'}</span>
                           <span>·</span>
                           <span>{evt.hostName}</span>
                         </p>
                       </div>
-                    </article>
+                    </button>
                   );
                 })}
               </div>
 
               {/* Right: Event Details Preview */}
               {selectedEvent && (
-                <aside className="ae-preview" aria-label="Event details preview">
+                <aside ref={previewRef} className="ae-preview" aria-label="Event details preview">
                   <div className="ae-preview__img-wrap">
                     <img src={selectedEvent.image} alt={selectedEvent.title} className="ae-preview__img" />
                     <span className={`ae-badge ae-badge--lg ae-badge--${selectedEvent.status}`}>
@@ -322,18 +609,18 @@ export default function AdminEvents() {
                     <div className="ae-preview__kicker">
                       <span className="mono-label">{selectedEvent.category}</span>
                       <span className="ae-preview__submitted">
-                        Submitted {formatSubmittedAt(selectedEvent.submittedAt)}
+                        Submitted {formatDateStamp(selectedEvent.submittedAt)}
                       </span>
                     </div>
 
                     <h2 className="ae-preview__title">{selectedEvent.title}</h2>
 
                     <div className="ae-preview__meta">
-                      <span><Calendar size={14} /> {selectedEvent.date}</span>
-                      <span><Clock size={14} /> {selectedEvent.time}</span>
+                      <span><Calendar size={14} /> {selectedEvent.date || 'Date TBD'}</span>
+                      <span><Clock size={14} /> {selectedEvent.time || 'Time TBD'}</span>
                       <span>
                         {selectedEvent.locationType === 'online' ? <Wifi size={14} /> : <MapPin size={14} />}
-                        {selectedEvent.locationType === 'online' ? 'Online' : selectedEvent.location}
+                        {selectedEvent.locationType === 'online' ? 'Online' : (selectedEvent.location || 'Venue TBD')}
                       </span>
                       {selectedEvent.maxParticipants && (
                         <span><Users size={14} /> Max {selectedEvent.maxParticipants}</span>
@@ -348,7 +635,7 @@ export default function AdminEvents() {
 
                     <div className="ae-preview__desc-box">
                       <span className="mono-label text-muted">Event Details</span>
-                      <p>{selectedEvent.fullDescription ?? selectedEvent.description}</p>
+                      <p>{selectedEvent.fullDescription || selectedEvent.description}</p>
                     </div>
 
                     {(selectedEvent.meetingLink || selectedEvent.registrationLink) && (
@@ -381,16 +668,22 @@ export default function AdminEvents() {
                         <button
                           type="button"
                           className="ae-btn-approve"
+                          disabled={moderatingId === selectedEvent.id}
                           onClick={(e) => handleApprove(selectedEvent.id, e.currentTarget)}
                         >
-                          <CheckCircle2 size={16} />
-                          Approve &amp; Publish
+                          {moderatingId === selectedEvent.id ? (
+                            <Loader2 size={16} className="ae-spin" />
+                          ) : (
+                            <CheckCircle2 size={16} />
+                          )}
+                          {moderatingId === selectedEvent.id ? 'Approving…' : 'Approve & Publish'}
                         </button>
                       )}
                       {selectedEvent.status !== 'rejected' && (
                         <button
                           type="button"
                           className="ae-btn-reject"
+                          disabled={moderatingId === selectedEvent.id}
                           onClick={() => openRejectPrompt(selectedEvent.id)}
                         >
                           <XCircle size={16} />

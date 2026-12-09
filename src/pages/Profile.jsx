@@ -31,7 +31,7 @@ import { useAuth } from '../context/AuthContext';
 import { useProfile } from '../hooks/useProfile';
 import { authMessage } from '../lib/authErrors';
 import { toast } from '../lib/toast';
-import { getMyEvents, useAllEvents } from '../services/eventService';
+import { useMyHostedEvents } from '../services/eventService';
 
 // Animation Variants
 import { staggerContainer, staggerItem } from '../animations/variants';
@@ -46,8 +46,7 @@ export default function Profile() {
   const { interests, getHobby, joinedCommunities, goingEvents, interestedEvents, myPosts, savedPosts, me } = useAppData();
   const { configured, user, openSignIn, signOut } = useAuth();
   const { available: socialOn, following } = useSocial();
-  const allStoreEvents = useAllEvents();
-  const myHostedEvents = useMemo(() => getMyEvents(me, allStoreEvents), [allStoreEvents, me]);
+  const { events: myHostedEvents } = useMyHostedEvents(me);
   const [activeTab, setActiveTab] = useState('about');
 
   const handleLogOut = async () => {

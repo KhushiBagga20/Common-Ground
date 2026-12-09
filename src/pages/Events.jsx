@@ -353,6 +353,7 @@ export default function Events() {
   const [showAll, setShowAll]                = useState(false);
   const [selectedId, setSelectedId]          = useState(() => searchParams.get('event'));
   const {
+    mode,
     events: catalogEvents,
     isInterested: isCatalogInterested,
     toggleInterested: toggleCatalogInterested,
@@ -361,11 +362,15 @@ export default function Events() {
     interestedEventIds: catalogInterestedIds,
   } = useAppData();
 
+  const isSupabaseMode = mode === 'supabase';
   const allStoreEvents = useAllEvents();
   const hostedRsvps = useHostedRsvps();
 
-  // Only approved events appear publicly; merge live counts for base catalog events
+  // Only approved events appear publicly
   const allEventsData = useMemo(() => {
+    if (isSupabaseMode) {
+      return catalogEvents.filter((evt) => !evt.status || evt.status === 'approved');
+    }
     const approved = getApprovedEvents(allStoreEvents);
     const catalogMap = new Map(catalogEvents.map((e) => [e.id, e]));
     return approved.map((evt) => {
@@ -374,11 +379,11 @@ export default function Events() {
       }
       return evt;
     });
-  }, [allStoreEvents, catalogEvents]);
+  }, [isSupabaseMode, allStoreEvents, catalogEvents]);
 
   const hostedEventIdSet = useMemo(
-    () => new Set(allEventsData.filter((e) => e.source === 'hosted').map((e) => e.id)),
-    [allEventsData]
+    () => (isSupabaseMode ? new Set() : new Set(allEventsData.filter((e) => e.source === 'hosted').map((e) => e.id))),
+    [isSupabaseMode, allEventsData]
   );
 
   const isInterested = useCallback(
@@ -392,10 +397,11 @@ export default function Events() {
   );
 
   const interestedEventIds = useMemo(() => {
+    if (isSupabaseMode) return catalogInterestedIds;
     const merged = new Set(catalogInterestedIds);
     hostedRsvps.interested.forEach((id) => merged.add(id));
     return merged;
-  }, [catalogInterestedIds, hostedRsvps]);
+  }, [isSupabaseMode, catalogInterestedIds, hostedRsvps]);
 
   // Open deep-linked event (?event=<id>) when navigating from My Hosted Events
   useEffect(() => {

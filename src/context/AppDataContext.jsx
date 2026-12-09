@@ -5,8 +5,9 @@ import { useAuth } from './AuthContext';
 import { hobbies as mockHobbies } from '../data/hobbies';
 import { communities as mockCommunities } from '../data/communities';
 import { posts as mockPosts } from '../data/posts';
-import { events as mockEvents, eventImages } from '../data/events';
+import { events as mockEvents } from '../data/events';
 import { users } from '../data/users';
+import { EVENTS_CHANGED_EVENT, fetchPublicEvents, fromEventRow } from '../services/eventService';
 
 /* ============================================================
    APP DATA — the one door into content and user actions.
@@ -78,12 +79,6 @@ const fromPostRow = r => ({
   title: r.title, body: r.body, interests: r.interests, tags: r.tags, attachments: r.attachments,
   createdAt: r.created_at, replyCount: r.reply_count, likeCount: r.like_count,
 });
-const fromEventRow = r => ({
-  id: r.id, title: r.title, category: r.category, date: r.date_label, time: r.time_label,
-  locationType: r.location_type, location: r.location, description: r.description,
-  interested: r.interested_count, imageKey: r.image_key, image: eventImages[r.image_key] ?? null,
-});
-
 const fromReplyRow = r => ({
   id: r.id, postId: r.post_id, authorId: r.author_id, body: r.body, createdAt: r.created_at,
   authorName: r.author?.name ?? 'Someone', authorAvatar: r.author?.avatar_url ?? null,
@@ -91,19 +86,19 @@ const fromReplyRow = r => ({
 const REPLY_COLUMNS = 'id, post_id, author_id, body, created_at, author:profiles(name, avatar_url)';
 
 async function fetchCatalog() {
-  const [h, c, p, e] = await Promise.all([
+  const [h, c, p, events] = await Promise.all([
     supabase.from('hobbies').select('*').order('sort_order'),
     supabase.from('communities').select('*').order('sort_order'),
     supabase.from('posts').select('*').order('created_at', { ascending: false }),
-    supabase.from('events').select('*').order('sort_order'),
+    fetchPublicEvents(),
   ]);
-  const error = h.error || c.error || p.error || e.error;
+  const error = h.error || c.error || p.error;
   if (error) throw error;
   return {
     hobbies: h.data.map(fromHobbyRow),
     communities: c.data.map(fromCommunityRow),
     posts: p.data.map(fromPostRow),
-    events: e.data.map(fromEventRow),
+    events,
   };
 }
 
@@ -207,8 +202,40 @@ export function AppDataProvider({ children }) {
         // Open threads listen for this and reload their replies
         window.dispatchEvent(new CustomEvent('cg-reply', { detail: { postId: row.post_id } }));
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, ({ eventType, new: row, old }) => {
+        if (eventType === 'DELETE' && old?.id) {
+          setCatalog(c => ({ ...c, events: c.events.filter(e => e.id !== old.id) }));
+          return;
+        }
+        if (!row) return;
+        if (row.status && row.status !== 'approved') {
+          setCatalog(c => ({ ...c, events: c.events.filter(e => e.id !== row.id) }));
+          return;
+        }
+        const mapped = fromEventRow(row);
+        setCatalog(c => {
+          const exists = c.events.some(e => e.id === mapped.id);
+          return {
+            ...c,
+            events: exists
+              ? c.events.map(e => (e.id === mapped.id ? mapped : e))
+              : [mapped, ...c.events],
+          };
+        });
+      })
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+
+    const refreshPublicEvents = () => {
+      fetchPublicEvents()
+        .then(events => setCatalog(c => ({ ...c, events })))
+        .catch(() => {});
+    };
+    window.addEventListener(EVENTS_CHANGED_EVENT, refreshPublicEvents);
+
+    return () => {
+      supabase.removeChannel(channel);
+      window.removeEventListener(EVENTS_CHANGED_EVENT, refreshPublicEvents);
+    };
   }, [configured]);
 
   /* ── Load the signed-in user's memberships, likes, saves, RSVPs and interests ── */
