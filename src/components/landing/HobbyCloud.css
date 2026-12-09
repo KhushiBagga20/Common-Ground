@@ -116,8 +116,20 @@
     padding: var(--space-xl) var(--space-md);
   }
 
+  /* Six rows don't fit a short fixed box on a phone: let the box grow to fit them */
   .hobbycloud__menu-container {
-    height: 380px;
+    height: auto;
+  }
+
+  .hobbycloud__menu-container .menu-wrap {
+    height: auto;
+    min-height: 0;
+  }
+
+  .hobbycloud__menu-container .menu__item {
+    flex: none;
+    height: 64px;
+    min-height: 0;
   }
 
   .hobbycloud__menu-container .menu__item-link,

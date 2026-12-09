@@ -133,6 +133,12 @@
     display: inline;
   }
 
+  /* Only the current step shows its name: let it take the room it needs so it can't run into the next dot */
+  .su-progress__step.is-current {
+    flex: 0 0 auto;
+    margin-right: var(--space-sm);
+  }
+
   .su-grid {
     grid-template-columns: 1fr;
   }

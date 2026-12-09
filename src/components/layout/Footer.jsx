@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Heart } from 'lucide-react';
@@ -20,6 +20,18 @@ export default function Footer() {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [isSunflowerHovered, setIsSunflowerHovered] = useState(false);
   const [isCtaHovered, setIsCtaHovered] = useState(false);
+  // Share of the bee's 560px flight that fits inside the card (it starts 60px in and is ~56px wide)
+  const [beeRange, setBeeRange] = useState(1);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return undefined;
+    const fit = () => setBeeRange(Math.min(1, Math.max(0, card.clientWidth - 116) / 560));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
 
   const handleMouseMove = (e) => {
     if (!cardRef.current) return;
@@ -78,7 +90,7 @@ export default function Footer() {
               zIndex: 4,
             }}
             animate={{
-              x: [0, 160, 360, 560, 360, 0],
+              x: [0, 160, 360, 560, 360, 0].map(x => x * beeRange),
               y: [0, -30, 20, 40, -10, 0],
               rotate: [0, 8, -6, 12, -4, 0],
             }}
@@ -160,24 +172,12 @@ export default function Footer() {
               <span>CommonGround</span>
             </div>
 
-            {/* Product Nav Links */}
-            <div className="cg-footer__links">
+            {/* Places a visitor can look around before signing up */}
+            <nav className="cg-footer__links" aria-label="Footer">
               <Link to="/ground" className="cg-footer__link">Ground</Link>
               <Link to="/events" className="cg-footer__link">Events</Link>
               <Link to="/discover" className="cg-footer__link">Hobbies</Link>
-              <Link to="/profile" className="cg-footer__link">Profile</Link>
-            </div>
-
-            {/* External Links */}
-            <div className="cg-footer__links">
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="cg-footer__link">
-                Instagram
-              </a>
-              <a href="https://github.com" target="_blank" rel="noreferrer" className="cg-footer__link">
-                GitHub
-              </a>
-              <Link to="/ground" className="cg-footer__link">Contact</Link>
-            </div>
+            </nav>
           </div>
 
           {/* Copyright Row */}
